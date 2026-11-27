@@ -30,8 +30,8 @@ namespace GentrysQuest.Game.Content.Maps
         public override void Load()
         {
             base.Load();
-            Objects.Add(new MapObject { HasCollider = false, Colour = Colour4.DarkGray, Size = Size * 2, Position = Size / 2 });
-            for (int i = 0; i < 100; i++) Objects.Add(new MapObject { HasCollider = true, Colour = Colour4.Black, Size = getRandVec(10, 500), Position = getRandVec(0, Size.X * 2) });
+            Objects.Add(new MapObject { Collisions = false, Colour = Colour4.DarkGray, Size = Size * 2, Position = Size / 2 });
+            for (int i = 0; i < 100; i++) Objects.Add(new MapObject { Collisions = true, Colour = Colour4.Black, Size = getRandVec(10, 500), Position = getRandVec(0, Size.X * 2) });
         }
 
         private Vector2 getRandVec(float min, float max) => new(MathBase.RandomFloat(min, max), MathBase.RandomFloat(min, max));

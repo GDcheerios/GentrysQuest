@@ -4,6 +4,6 @@ namespace GentrysQuest.Editor.MapEditor
 {
     public partial class AssetBrowser : CompositeDrawable
     {
-        
+
     }
 }

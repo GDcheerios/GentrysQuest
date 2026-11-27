@@ -60,7 +60,7 @@ namespace GentrysQuest.Game.Location
             {
                 RelativeSizeAxes = Axes.X,
                 Size = new Vector2(1, 1),
-                HasCollider = true,
+                Collisions = true,
                 Filled = false
             });
 
@@ -70,7 +70,7 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.X,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.BottomLeft,
-                HasCollider = true,
+                Collisions = true,
                 Filled = false
             });
 
@@ -80,7 +80,7 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.Y,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.TopLeft,
-                HasCollider = true,
+                Collisions = true,
                 Filled = false
             });
 
@@ -91,7 +91,7 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.Y,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.TopRight,
-                HasCollider = true,
+                Collisions = true,
                 Filled = false
             });
         }

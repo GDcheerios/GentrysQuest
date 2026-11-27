@@ -1,26 +1,21 @@
 using GentrysQuest.Game.Graphics;
 using osu.Framework.Allocation;
-using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 
 namespace GentrysQuest.Editor
 {
     public partial class EditorScreen : CompositeDrawable
     {
-        private MainGqButton mapEditorButton;
+        private readonly MainGqButton mapEditorButton;
 
-        private MapEditorScene mapEditor;
+        private MapEditorScreen? mapEditor;
 
         public EditorScreen()
         {
             mapEditorButton = new MainGqButton("Map Editor")
             {
-                RelativeSizeAxes = Axes.Both,
-                RelativePositionAxes = Axes.Both,
                 Action = loadMapEditor,
             };
-
-            mapEditor = new MapEditorScene();
         }
 
         [BackgroundDependencyLoader]
@@ -28,13 +23,17 @@ namespace GentrysQuest.Editor
         {
             InternalChildren =
             [
-                // buttons
-                mapEditorButton
-
-                // editors
+                new FillFlowContainer
+                {
+                    Direction = FillDirection.Vertical,
+                    Children =
+                    [
+                        mapEditorButton
+                    ]
+                }
             ];
         }
 
-        private void loadMapEditor() => LoadComponentAsync(mapEditor = new MapEditorScene(), AddInternal);
+        private void loadMapEditor() => LoadComponentAsync(mapEditor = new MapEditorScreen(), AddInternal);
     }
 }

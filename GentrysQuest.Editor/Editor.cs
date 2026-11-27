@@ -1,13 +1,17 @@
 using osu.Framework.Platform;
+using osu.Framework.Screens;
 
 namespace GentrysQuest.Editor
 {
     public partial class Editor : osu.Framework.Game
     {
+        private ScreenStack screens = new();
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
-            Add(new EditorScreen());
+            Child = screens;
+            screens.Push(new MapEditorScreen());
         }
 
         public override void SetHost(GameHost host)

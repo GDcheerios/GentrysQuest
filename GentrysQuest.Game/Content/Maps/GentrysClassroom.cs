@@ -71,7 +71,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Origin = Anchor.BottomCentre,
                 RelativeSizeAxes = Axes.X,
                 Colour = WALL_COLOUR,
-                HasCollider = true
+                Collisions = true
             });
 
             // Top
@@ -82,7 +82,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Origin = Anchor.TopCentre,
                 RelativeSizeAxes = Axes.X,
                 Colour = FRONT_WALL_COLOUR,
-                HasCollider = true
+                Collisions = true
             });
 
             // Left
@@ -93,7 +93,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Origin = Anchor.CentreLeft,
                 RelativeSizeAxes = Axes.Y,
                 Colour = WALL_COLOUR,
-                HasCollider = true
+                Collisions = true
             });
 
             // Right
@@ -103,7 +103,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Anchor = Anchor.CentreRight,
                 Origin = Anchor.CentreRight,
                 Colour = WALL_COLOUR,
-                HasCollider = true
+                Collisions = true
             });
 
             // Door1
@@ -114,7 +114,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Anchor = Anchor.TopRight,
                 Origin = Anchor.TopRight,
                 Colour = Colour4.Black,
-                HasCollider = true
+                Collisions = true
             });
 
             // Door2
@@ -125,7 +125,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Anchor = Anchor.BottomRight,
                 Origin = Anchor.BottomRight,
                 Colour = Colour4.Black,
-                HasCollider = true
+                Collisions = true
             });
 
             #endregion
@@ -150,7 +150,7 @@ namespace GentrysQuest.Game.Content.Maps
                         Anchor = Anchor.Centre,
                         Origin = Anchor.Centre,
                         Colour = Colour4.Gray,
-                        HasCollider = true
+                        Collisions = true
                     });
 
                     for (int i = 0; i < 3; i++)
@@ -191,7 +191,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Colour = Colour4.DarkSalmon,
                 Position = new Vector2(65, 300),
                 Size = new Vector2(100, 80),
-                HasCollider = true
+                Collisions = true
             });
             Objects.Add(new MapObject
             {
@@ -200,7 +200,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Colour = Colour4.Gray,
                 Position = new Vector2(55, 75),
                 Size = new Vector2(80, 120),
-                HasCollider = true
+                Collisions = true
             });
 
             #endregion
@@ -276,7 +276,7 @@ namespace GentrysQuest.Game.Content.Maps
                 Filled = true,
                 Anchor = Anchor.BottomLeft,
                 Origin = Anchor.BottomLeft,
-                HasCollider = true,
+                Collisions = true,
                 Size = new Vector2(120),
                 Position = new Vector2(100, -200)
             });

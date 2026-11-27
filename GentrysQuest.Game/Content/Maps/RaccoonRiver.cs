@@ -53,7 +53,7 @@ namespace GentrysQuest.Game.Content.Maps
 
             Objects.Add(new MapObject
             {
-                HasCollider = false,
+                Collisions = false,
                 RelativeSizeAxes = Axes.Both,
                 Anchor = Anchor.Centre,
                 Origin = Anchor.Centre,
