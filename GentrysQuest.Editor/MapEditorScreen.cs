@@ -1,4 +1,5 @@
 using GentrysQuest.Editor.MapEditor;
+using GentrysQuest.Game.Graphics;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Screens;
@@ -42,6 +43,7 @@ namespace GentrysQuest.Editor
         {
             InternalChildren =
             [
+                new GqBackground(),
                 assetBrowser,
                 propertiesMenu
             ];
