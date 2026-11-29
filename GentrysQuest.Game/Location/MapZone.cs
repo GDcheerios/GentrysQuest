@@ -17,7 +17,7 @@ namespace GentrysQuest.Game.Location
         public MapZone()
         {
             Reactive = true;
-            HasCollider = false;
+            Collisions = false;
         }
 
         protected virtual void OnTouch(DrawableEntity entity) => OnTouched?.Invoke(entity);
