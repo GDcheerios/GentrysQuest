@@ -315,7 +315,8 @@ namespace GentrysQuest.Game.Screens
             double spawnInterval = mapScene.GetMap().Reference.TimeToSpawnEnemies;
             if (gameplayTime - lastSpawnGameplayTime < spawnInterval) return;
 
-            var spawnedEnemies = mapScene.SpawnEnemies();
+            // var spawnedEnemies = mapScene.SpawnEnemies();
+            object[] spawnedEnemies = [];
 
             foreach (Enemy enemy in spawnedEnemies)
             {
@@ -357,8 +358,8 @@ namespace GentrysQuest.Game.Screens
                 };
             }
 
-            if (spawnedEnemies.Count > 0) lastSpawnGameplayTime = gameplayTime;
-            else lastSpawnGameplayTime = gameplayTime - spawnInterval + FAILED_SPAWN_RETRY_MS;
+            //if (spawnedEnemies.Count > 0) lastSpawnGameplayTime = gameplayTime;
+            //else lastSpawnGameplayTime = gameplayTime - spawnInterval + FAILED_SPAWN_RETRY_MS;
         }
 
         public override bool UpdateSubTree()

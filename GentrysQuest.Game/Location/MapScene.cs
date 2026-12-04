@@ -6,6 +6,7 @@ using GentrysQuest.Game.Graphics.TextStyles;
 using GentrysQuest.Game.Location.Drawables;
 using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osuTK;
@@ -14,28 +15,31 @@ namespace GentrysQuest.Game.Location
 {
     public partial class MapScene : Container
     {
-        private const float MIN_SPAWN_RADIUS = 300f;
-        private const float MAX_SPAWN_RADIUS = 600f;
-        private const int MAX_SPAWN_ATTEMPTS = 40;
-        private const float ENEMY_COLLIDER_SIZE = DrawableEntity.SIZE * 0.3f;
-
         private readonly List<DrawableEnemyEntity> enemies = [];
         private DrawablePlayableEntity player;
         private readonly DrawableMap map = new();
         private readonly List<Projectile> projectiles = new();
         private LocationText locationText;
+        private readonly Bindable<Vector2> cameraLocation = new();
+
+        public MapScene()
+        {
+            cameraLocation.ValueChanged += e => { moveCamera(e.OldValue - e.NewValue, 1); };
+        }
 
         private void moveCamera(Vector2 direction, double speed)
         {
             var value = (float)(GameClock.FrameTime * speed);
             map.Move(-direction * value);
-            enemies.ForEach(e =>
-            {
-                e.Position += -direction * value;
-                e.FocusedPosition += -direction * value;
-            });
-            projectiles.ForEach(p => p.Position += -direction * value);
+            // enemies.ForEach(e =>
+            // {
+            //     e.Position += -direction * value;
+            //     e.FocusedPosition += -direction * value;
+            // });
+            // projectiles.ForEach(p => p.Position += -direction * value);
         }
+
+        public void FocusCamera(Bindable<Vector2> cameraFocus) => cameraLocation.BindTo(cameraFocus);
 
         public void AddPlayer(DrawablePlayableEntity player)
         {
@@ -43,8 +47,6 @@ namespace GentrysQuest.Game.Location
 
             foreach (DrawableEnemyEntity enemy in enemies) enemy.FollowEntity(player);
             AddInternal(player);
-
-            player.OnMove += moveCamera;
         }
 
         public DrawablePlayableEntity GetPlayer() => player;
@@ -67,49 +69,6 @@ namespace GentrysQuest.Game.Location
         {
             enemies.Remove(enemyEntity);
             enemyEntity?.Expire();
-        }
-
-        public List<Enemy> SpawnEnemies()
-        {
-            List<Enemy> spawnedEnemies = [];
-            if (player == null || !map.Reference.AllowRandomSpawning || enemies.Count >= map.Reference.MaxEnemySpawn) return spawnedEnemies;
-
-            int enemiesToSpawn = MathBase.RandomInt(map.Reference.MinEnemySpawn, map.Reference.MaxEnemySpawn);
-
-            for (int i = 0; i < enemiesToSpawn; i++)
-            {
-                Enemy enemy = map.Reference.Enemies[MathBase.RandomChoice(map.Reference.Enemies.Count)].Copy();
-                Vector2 spawnPosition = Vector2.Zero;
-                bool validPosition = false;
-
-                for (int attempt = 0; attempt < MAX_SPAWN_ATTEMPTS; attempt++)
-                {
-                    float angle = MathBase.RandomFloat(0, 360);
-                    float distance = MathBase.RandomFloat(MIN_SPAWN_RADIUS, MAX_SPAWN_RADIUS);
-                    spawnPosition = player.Position + (MathBase.GetAngleToVector(angle) * distance);
-
-                    CollisonHitBox spawnProbe = new CollisonHitBox(new MapObject
-                    {
-                        Position = spawnPosition,
-                        Size = new Vector2(ENEMY_COLLIDER_SIZE),
-                        Affiliation = AffiliationType.Enemy
-                    });
-
-                    validPosition = !HitBoxScene.Collides(spawnProbe);
-                    HitBoxScene.Remove(spawnProbe);
-
-                    if (validPosition) break;
-                }
-
-                if (!validPosition) continue;
-
-                spawnedEnemies.Add(enemy);
-                var drawableEnemy = new DrawableEnemyEntity(enemy) { Position = spawnPosition };
-                enemy.SetWeapon();
-                AddEnemy(drawableEnemy);
-            }
-
-            return spawnedEnemies;
         }
 
         private void removeNpc(DrawableEntity npc) => map.RemoveNpc(npc);
