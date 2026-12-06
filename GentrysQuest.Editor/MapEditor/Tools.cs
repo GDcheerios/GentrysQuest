@@ -7,5 +7,6 @@ namespace GentrysQuest.Editor.MapEditor
         Select = 2,
         Build = 3,
         Delete = 4,
+        Resize = 5
     }
 }

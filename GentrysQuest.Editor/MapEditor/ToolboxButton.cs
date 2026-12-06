@@ -52,6 +52,10 @@ namespace GentrysQuest.Editor.MapEditor
                     icon = FontAwesome.Solid.Trash;
                     break;
 
+                case Tools.Resize:
+                    icon = FontAwesome.Solid.Expand;
+                    break;
+
                 default:
                     icon = FontAwesome.Solid.QuestionCircle;
                     break;

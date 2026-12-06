@@ -85,14 +85,20 @@ namespace GentrysQuest.Editor.MapEditor
                                             new Dimension(GridSizeMode.AutoSize),
                                             new Dimension(GridSizeMode.AutoSize)
                                         ],
-                                        Content = new[]
+                                        Content = new Drawable[][]
                                         {
                                             new Drawable[]
                                             {
-                                                new ToolboxButton { Tool = Tools.Move, Anchor = Anchor.Centre, Origin = Anchor.Centre },
                                                 new ToolboxButton { Tool = Tools.Select, Anchor = Anchor.Centre, Origin = Anchor.Centre },
+                                                new ToolboxButton { Tool = Tools.Move, Anchor = Anchor.Centre, Origin = Anchor.Centre },
+                                                new ToolboxButton { Tool = Tools.Resize, Anchor = Anchor.Centre, Origin = Anchor.Centre },
+                                                null
+                                            },
+                                            new Drawable[]
+                                            {
                                                 new ToolboxButton { Tool = Tools.Build, Anchor = Anchor.Centre, Origin = Anchor.Centre },
                                                 new ToolboxButton { Tool = Tools.Delete, Anchor = Anchor.Centre, Origin = Anchor.Centre },
+                                                null, null
                                             }
                                         }
                                     }

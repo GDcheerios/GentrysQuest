@@ -1,6 +1,7 @@
 using GentrysQuest.Editor.MapEditor;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Location;
+using JetBrains.Annotations;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -23,6 +24,8 @@ namespace GentrysQuest.Editor
         [Cached]
         private Bindable<Tools> selectedTool = new();
 
+        private Bindable<MapObject?> selectedObject = new();
+
         private readonly Toolbar toolbar;
         private readonly Toolbox toolbox;
         private readonly MapObjectPropertiesMenu propertiesMenu;
@@ -32,7 +35,7 @@ namespace GentrysQuest.Editor
 
         public MapEditorScreen()
         {
-            mapScene = new MapScene
+            mapScene = new MapScene(true)
             {
                 RelativeSizeAxes = Axes.Both,
                 RelativePositionAxes = Axes.Both,
@@ -101,6 +104,11 @@ namespace GentrysQuest.Editor
                 case Key.ShiftRight:
                     shiftHeld = true;
                     break;
+
+                case Key.Escape:
+                    selectedTool.Value = Tools.None;
+                    selectedObject.Value = null;
+                    break;
             }
 
             selectedTool.Value = e.Key switch
@@ -109,7 +117,7 @@ namespace GentrysQuest.Editor
                 Key.S => Tools.Select,
                 Key.B => Tools.Build,
                 Key.D => Tools.Delete,
-                Key.Escape => Tools.None,
+                Key.R => Tools.Resize,
 
                 _ => selectedTool.Value
             };

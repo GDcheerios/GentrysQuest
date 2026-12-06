@@ -15,15 +15,23 @@ namespace GentrysQuest.Game.Location
 {
     public partial class MapScene : Container
     {
-        private readonly List<DrawableEnemyEntity> enemies = [];
         private DrawablePlayableEntity player;
-        private readonly DrawableMap map = new();
+        private readonly List<DrawableEnemyEntity> enemies = [];
         private readonly List<Projectile> projectiles = new();
+
+        private readonly DrawableMap map = new();
         private LocationText locationText;
+
         private readonly Bindable<Vector2> cameraLocation = new();
 
-        public MapScene()
+        /// <summary>
+        /// Determines if in the editor for extra behaviors and permissions.
+        /// </summary>
+        private readonly bool editMode;
+
+        public MapScene(bool editMode = false)
         {
+            this.editMode = editMode;
             cameraLocation.ValueChanged += e => { moveCamera(e.OldValue - e.NewValue, 1); };
         }
 
@@ -79,8 +87,12 @@ namespace GentrysQuest.Game.Location
 
         public Vector2 GetSpawnPoint() => -map.Reference.SpawnPoint;
 
+        /// <summary>
+        /// Load a map
+        /// </summary>
         public void LoadMap(Map mapInfo)
         {
+            // TODO: load from json
             map.Load(mapInfo);
             map.Position = GetSpawnPoint();
 

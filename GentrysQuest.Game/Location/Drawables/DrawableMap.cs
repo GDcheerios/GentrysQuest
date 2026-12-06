@@ -44,8 +44,6 @@ namespace GentrysQuest.Game.Location.Drawables
 
             map.Load();
 
-            Size = map.Size * 2;
-
             foreach (var mapObject in map.Objects)
             {
                 Objects.Add(mapObject);
@@ -57,18 +55,6 @@ namespace GentrysQuest.Game.Location.Drawables
                 Npcs.Add(entity);
                 AddInternal(entity);
             }
-
-#if DEBUG
-            AddInternal(new MapObject
-            {
-                Name = "Spawn Point",
-                Position = Reference.SpawnPoint,
-                Size = new Vector2(150),
-                Alpha = 0.5f,
-                Colour = Colour4.LightBlue,
-                Origin = Anchor.Centre
-            });
-#endif
         }
 
         public void Unload()

@@ -5,18 +5,24 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
-using osuTK;
 
 namespace GentrysQuest.Game.Location
 {
     public partial class MapObject : CompositeDrawable
     {
-        public bool Collisions { get; set; }
-        public override Vector2 Size { get; set; } = Vector2.One;
         public EventHandler OnTouchEvent { get; set; } = null;
         public int Health { get; set; } = 10000;
         public int Hardness { get; set; } = 1;
         public bool Filled { get; set; } = true;
+
+        /// <summary>
+        /// If the MapObject has collisions
+        /// </summary>
+        public bool CollisionEnabled { get; set; }
+
+        /// <summary>
+        /// If the MapObject reacts to touches.
+        /// </summary>
         public bool Reactive { get; set; } = false;
 
         [CanBeNull]
@@ -38,7 +44,7 @@ namespace GentrysQuest.Game.Location
             }
 
             if (Reactive) AddInternal(IntersectingHitBox = new IntersectingHitBox(this));
-            if (Collisions) AddInternal(Collider = new CollisonHitBox(this));
+            if (CollisionEnabled) AddInternal(Collider = new CollisonHitBox(this));
         }
     }
 }

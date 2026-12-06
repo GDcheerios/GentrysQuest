@@ -136,7 +136,8 @@ namespace GentrysQuest.Game.Screens
 
             if (user is OnlineUser onlineUser)
             {
-                _ = beginVisitationAsync(onlineUser.ID, map.ContentID ?? 0);
+                // TODO: Redo this code
+                _ = beginVisitationAsync(onlineUser.ID, 0);
             }
 
             user.EquippedCharacter.OnHitEntity += details =>
@@ -312,7 +313,7 @@ namespace GentrysQuest.Game.Screens
 
             gameplayTime = Time.Current - startTime - pausedTimeOffset;
 
-            double spawnInterval = mapScene.GetMap().Reference.TimeToSpawnEnemies;
+            double spawnInterval = 1;
             if (gameplayTime - lastSpawnGameplayTime < spawnInterval) return;
 
             // var spawnedEnemies = mapScene.SpawnEnemies();

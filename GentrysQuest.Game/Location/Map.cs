@@ -10,24 +10,16 @@ namespace GentrysQuest.Game.Location
     public class Map
     {
         public string Name { get; protected set; }
-        public List<MapObject> Objects { get; protected set; } = [];
         public List<DrawableEntity> Npcs { get; protected set; } = [];
         public List<Enemy> Enemies { get; protected set; } = [];
-        public Vector2 Size { get; protected set; } = Vector2.Zero;
+        public List<MapObject> Objects { get; protected set; } = [];
         public Vector2 SpawnPoint { get; protected set; } = Vector2.Zero;
         private DrawableMap drawableInstance = null;
-
-        public virtual int? ContentID { get; protected set; } = null;
 
         /// <summary>
         /// The maximum number of enemies that can spawn on the map.
         /// </summary>
-        public ushort MaxEnemies { get; protected set; } = 5;
-
-        /// <summary>
-        /// Interval between enemy spawns.
-        /// </summary>
-        public double TimeToSpawnEnemies { get; protected set; } = 10000;
+        public ushort? MaxEnemies { get; protected set; } = 5;
 
         /// <summary>
         /// The minimum number of enemies that can spawn per interval.
@@ -37,13 +29,6 @@ namespace GentrysQuest.Game.Location
         /// <summary>
         /// The maximum number of enemies that can spawn per interval.
         /// </summary>
-        public ushort MaxEnemySpawn { get; protected set; } = 2;
-
-        /// <summary>
-        /// Determines if enemies can spawn outside of spawn zones.
-        /// </summary>
-        public bool AllowRandomSpawning { get; protected set; } = true;
-
         /// <summary>
         /// Loads map objects.
         /// </summary>
@@ -60,7 +45,7 @@ namespace GentrysQuest.Game.Location
             {
                 RelativeSizeAxes = Axes.X,
                 Size = new Vector2(1, 1),
-                Collisions = true,
+                CollisionEnabled = true,
                 Filled = false
             });
 
@@ -70,7 +55,7 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.X,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.BottomLeft,
-                Collisions = true,
+                CollisionEnabled = true,
                 Filled = false
             });
 
@@ -80,7 +65,7 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.Y,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.TopLeft,
-                Collisions = true,
+                CollisionEnabled = true,
                 Filled = false
             });
 
@@ -91,23 +76,12 @@ namespace GentrysQuest.Game.Location
                 RelativeSizeAxes = Axes.Y,
                 Size = new Vector2(1, 1),
                 Anchor = Anchor.TopRight,
-                Collisions = true,
+                CollisionEnabled = true,
                 Filled = false
             });
         }
 
         public void SetDrawable(DrawableMap drawable) => drawableInstance = drawable;
         public DrawableMap GetDrawable() => drawableInstance;
-
-        public int Difficulty { get; protected set; } = 0;
-        public bool DifficultyScales { get; protected set; } = false;
-
-        /// <summary>
-        /// Get coordinates based off percentage.
-        /// </summary>
-        /// <param name="x">X percentage</param>
-        /// <param name="y">Y percentage</param>
-        /// <returns>Vector2 coordinates</returns>
-        public Vector2 GetCoordinatePercent(float x, float y) => new(x * (Size.X * 2), y * (Size.Y * 2));
     }
 }
