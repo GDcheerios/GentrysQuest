@@ -4,6 +4,7 @@ using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Drawables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Primitives;
 using osuTK;
 
 namespace GentrysQuest.Game.Location.Drawables
@@ -16,10 +17,12 @@ namespace GentrysQuest.Game.Location.Drawables
 
         public Action<Vector2> OnMove { get; set; }
 
+        protected override bool ComputeIsMaskedAway(RectangleF maskingBounds) => false;
+
         public DrawableMap()
         {
             Anchor = Anchor.Centre;
-            Origin = Anchor.TopLeft;
+            Origin = Anchor.Centre;
         }
 
         public void RemoveNpc(DrawableEntity entity)
@@ -46,8 +49,7 @@ namespace GentrysQuest.Game.Location.Drawables
 
             foreach (var mapObject in map.Objects)
             {
-                Objects.Add(mapObject);
-                AddInternal(mapObject);
+                AddObject(mapObject);
             }
 
             foreach (DrawableEntity entity in map.Npcs)
@@ -55,6 +57,18 @@ namespace GentrysQuest.Game.Location.Drawables
                 Npcs.Add(entity);
                 AddInternal(entity);
             }
+        }
+
+        public void AddObject(MapObject mapObject)
+        {
+            Objects.Add(mapObject);
+            AddInternal(mapObject);
+        }
+
+        public void RemoveObject(MapObject mapObject)
+        {
+            Objects.Remove(mapObject);
+            mapObject.Expire();
         }
 
         public void Unload()

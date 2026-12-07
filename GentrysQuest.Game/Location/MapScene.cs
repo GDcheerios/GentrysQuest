@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Drawables;
+using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Graphics.TextStyles;
 using GentrysQuest.Game.Location.Drawables;
-using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
-using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osuTK;
@@ -22,23 +21,20 @@ namespace GentrysQuest.Game.Location
         private readonly DrawableMap map = new();
         private LocationText locationText;
 
-        private readonly Bindable<Vector2> cameraLocation = new();
+        [Resolved]
+        private Camera gameCamera { get; set; }
 
         /// <summary>
         /// Determines if in the editor for extra behaviors and permissions.
         /// </summary>
         private readonly bool editMode;
 
-        public MapScene(bool editMode = false)
-        {
-            this.editMode = editMode;
-            cameraLocation.ValueChanged += e => { moveCamera(e.OldValue - e.NewValue, 1); };
-        }
+        public MapScene(bool editMode = false) => this.editMode = editMode;
 
-        private void moveCamera(Vector2 direction, double speed)
+        public void MoveCamera(Vector2 position, double duration = 0, float zoom = 1, Easing easing = Easing.None)
         {
-            var value = (float)(GameClock.FrameTime * speed);
-            map.Move(-direction * value);
+            map.MoveTo(position, duration, easing);
+            map.ScaleTo(map.Scale * zoom, duration, easing);
             // enemies.ForEach(e =>
             // {
             //     e.Position += -direction * value;
@@ -46,8 +42,6 @@ namespace GentrysQuest.Game.Location
             // });
             // projectiles.ForEach(p => p.Position += -direction * value);
         }
-
-        public void FocusCamera(Bindable<Vector2> cameraFocus) => cameraLocation.BindTo(cameraFocus);
 
         public void AddPlayer(DrawablePlayableEntity player)
         {
@@ -94,7 +88,6 @@ namespace GentrysQuest.Game.Location
         {
             // TODO: load from json
             map.Load(mapInfo);
-            map.Position = GetSpawnPoint();
 
             Scheduler.Add(_ => AddInternal(locationText = new LocationText(mapInfo.Name)), 1);
         }
@@ -127,6 +120,7 @@ namespace GentrysQuest.Game.Location
         {
             RelativeSizeAxes = Axes.Both;
             AddInternal(map);
+            gameCamera.Subjects.Add(map);
         }
 
         protected override void Update()

@@ -1,10 +1,11 @@
+using GentrysQuest.Game;
 using GentrysQuest.Game.Graphics;
 using osu.Framework.Platform;
 using osu.Framework.Screens;
 
 namespace GentrysQuest.Editor
 {
-    public partial class Editor : osu.Framework.Game
+    public partial class Editor : GentrysQuestGameBase
     {
         private readonly ScreenStack screens = new();
 

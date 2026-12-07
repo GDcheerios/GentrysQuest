@@ -1,11 +1,12 @@
 using GentrysQuest.Editor.MapEditor;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Location;
-using JetBrains.Annotations;
+using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Input.Events;
+using osu.Framework.Logging;
 using osu.Framework.Screens;
 using osuTK;
 using osuTK.Input;
@@ -20,11 +21,33 @@ namespace GentrysQuest.Editor
         private bool ctrlHeld = false;
         private bool altHeld = false;
         private bool shiftHeld = false;
+        private bool middleHeld = false;
+
+        private Vector2 startClickPosition = Vector2.Zero;
+        private Vector2 endClickPosition = Vector2.Zero;
+
+        private bool moving = false;
+        private bool sizing = false;
+        private bool building = false;
+        private Vector2 mousePosition = Vector2.Zero;
+
+        private readonly MapHistoryManager historyManager;
+
+        [Resolved]
+        private Camera gameCamera { get; set; } = null!;
 
         [Cached]
         private Bindable<Tools> selectedTool = new();
 
-        private Bindable<MapObject?> selectedObject = new();
+        [Cached]
+        private readonly Bindable<MapObject?> selectedObject = new();
+
+        private readonly ObjectCursor cursor = new()
+        {
+            Size = Vector2.Zero,
+            Position = Vector2.Zero,
+            Scale = Vector2.Zero
+        };
 
         private readonly Toolbar toolbar;
         private readonly Toolbox toolbox;
@@ -38,10 +61,9 @@ namespace GentrysQuest.Editor
             mapScene = new MapScene(true)
             {
                 RelativeSizeAxes = Axes.Both,
-                RelativePositionAxes = Axes.Both,
-                Anchor = Anchor.Centre,
-                Origin = Anchor.Centre
+                RelativePositionAxes = Axes.Both
             };
+            mapScene.LoadMap(new Map());
 
             toolbar = new Toolbar
             {
@@ -69,6 +91,23 @@ namespace GentrysQuest.Editor
                 Anchor = Anchor.CentreRight,
                 Origin = Anchor.CentreRight,
             };
+
+            historyManager = new MapHistoryManager(mapScene);
+
+            selectedObject.ValueChanged += value =>
+            {
+                if (value.NewValue != null)
+                {
+                    propertiesMenu.LoadObjectProperties(value.NewValue);
+                    propertiesMenu.ShowProperties();
+                    cursor.SelectObject(value.NewValue);
+                }
+                else
+                {
+                    cursor.DeselectObject();
+                    propertiesMenu.HideProperties();
+                }
+            };
         }
 
         [BackgroundDependencyLoader]
@@ -80,14 +119,45 @@ namespace GentrysQuest.Editor
                 mapScene,
                 toolbar,
                 toolbox,
-                propertiesMenu
+                propertiesMenu,
+                cursor
             ];
+        }
 
-            mapScene.FocusCamera(focusPosition);
+        private MapObject? getObjectAt(Vector2 pos)
+        {
+            foreach (MapObject mapObject in mapScene.GetMap().Objects)
+            {
+                Vector2 topLeft = mapObject.ToScreenSpace(Vector2.Zero);
+                Vector2 bottomRight = mapObject.ToScreenSpace(mapObject.DrawSize);
+
+                if (
+                    pos.X >= topLeft.X && pos.X <= bottomRight.X &&
+                    pos.Y >= topLeft.Y && pos.Y <= bottomRight.Y
+                ) return mapObject;
+            }
+
+            return null;
+        }
+
+        private MapObject startMapObject(Vector2 mousePos)
+        {
+            MapObject obj = new MapObject
+            {
+                Size = new Vector2(1),
+                Position = mapScene.GetMap().ToLocalSpace(mousePos),
+            };
+            mapScene.GetMap().AddObject(obj);
+            selectedObject.Value = obj;
+            Logger.Log("Object created");
+            return obj;
         }
 
         protected override bool OnKeyDown(KeyDownEvent e)
         {
+            if (propertiesMenu.IsEditingName)
+                return base.OnKeyDown(e);
+
             switch (e.Key)
             {
                 case Key.ControlLeft:
@@ -108,6 +178,24 @@ namespace GentrysQuest.Editor
                 case Key.Escape:
                     selectedTool.Value = Tools.None;
                     selectedObject.Value = null;
+                    break;
+
+                case Key.Delete:
+                    if (selectedObject.Value != null)
+                    {
+                        historyManager.AddHistory(selectedObject.Value, HistoryType.Delete);
+                        mapScene.GetMap().RemoveObject(selectedObject.Value);
+                        selectedObject.Value = null;
+                    }
+
+                    break;
+
+                case Key.Z:
+                    if (ctrlHeld) historyManager.Undo();
+                    break;
+
+                case Key.Y:
+                    if (ctrlHeld) historyManager.Redo();
                     break;
             }
 
@@ -146,6 +234,239 @@ namespace GentrysQuest.Editor
                     shiftHeld = false;
                     break;
             }
+        }
+
+        protected override bool OnScroll(ScrollEvent e)
+        {
+            if (e.ScrollDelta.Y > 0)
+                gameCamera.ZoomIn();
+            else
+                gameCamera.ZoomOut();
+
+            return base.OnScroll(e);
+        }
+
+        protected override bool OnClick(ClickEvent e)
+        {
+            Vector2 mousePos = e.ScreenSpaceMousePosition;
+            if (propertiesMenu.ContainsPointer(mousePos))
+                return true;
+
+            switch (selectedTool.Value)
+            {
+                case Tools.Select:
+                    selectedObject.Value = getObjectAt(mousePos);
+                    Logger.Log("Object selected");
+                    break;
+
+                case Tools.Build:
+
+                    break;
+
+                case Tools.None:
+                    break;
+
+                case Tools.Delete:
+
+                    break;
+            }
+
+            return base.OnClick(e);
+        }
+
+        protected override bool OnMouseDown(MouseDownEvent e)
+        {
+            if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition))
+                return true;
+
+            startClickPosition = mousePosition;
+
+            if (e.Button == MouseButton.Middle)
+            {
+                middleHeld = true;
+                gameCamera.SetFocus();
+                Logger.Log("Middle pressed");
+            }
+
+            switch (selectedTool.Value)
+            {
+                case Tools.None:
+                    break;
+
+                case Tools.Move:
+                    selectedObject.Value = getObjectAt(mousePosition);
+                    moving = true;
+                    break;
+
+                case Tools.Select:
+                    break;
+
+                case Tools.Build:
+                    if (middleHeld) break;
+
+                    building = true;
+                    startMapObject(startClickPosition);
+                    break;
+
+                case Tools.Delete:
+                    break;
+
+                case Tools.Resize:
+                    break;
+            }
+
+            return base.OnMouseDown(e);
+        }
+
+        protected override bool OnMouseMove(MouseMoveEvent e)
+        {
+            mousePosition = e.ScreenSpaceMousePosition;
+            double distance = MathBase.GetDistance(e.LastMousePosition, e.MousePosition);
+            Vector2 direction = MathBase.GetDirection(e.LastMousePosition, e.MousePosition);
+
+            switch (selectedTool.Value)
+            {
+                case Tools.None:
+                    break;
+
+                case Tools.Move:
+                    if (selectedObject.Value != null && moving)
+                    {
+                        selectedObject.Value.Position = mapScene.GetMap().ToLocalSpace(mousePosition);
+                    }
+
+                    break;
+
+                case Tools.Select:
+                    MapObject? mapObject = getObjectAt(mousePosition);
+                    if (mapObject != null && mapObject != selectedObject.Value) mapObject.FlashColour(Colour4.White, 0.1f);
+                    break;
+
+                case Tools.Build:
+                    if (building && selectedObject.Value != null)
+                    {
+                        var map = mapScene.GetMap();
+                        Vector2 localStart = map.ToLocalSpace(startClickPosition);
+                        Vector2 localCurrent = map.ToLocalSpace(mousePosition);
+
+                        selectedObject.Value.Position = new Vector2(
+                            Math.Min(localStart.X, localCurrent.X),
+                            Math.Min(localStart.Y, localCurrent.Y)
+                        );
+
+                        selectedObject.Value.Size = new Vector2(
+                            Math.Abs(localCurrent.X - localStart.X),
+                            Math.Abs(localCurrent.Y - localStart.Y)
+                        );
+
+                        cursor.SelectObject(selectedObject.Value);
+                    }
+
+                    break;
+
+                case Tools.Delete:
+                    break;
+
+                case Tools.Resize:
+                    break;
+            }
+
+            if (middleHeld)
+            {
+                Vector2 delta = startClickPosition - mousePosition;
+                gameCamera.Shift(-delta);
+            }
+
+            return base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseUp(MouseUpEvent e)
+        {
+            endClickPosition = mousePosition;
+
+            if (e.Button == MouseButton.Middle)
+            {
+                middleHeld = false;
+                Logger.Log("Middle released");
+            }
+
+            switch (selectedTool.Value)
+            {
+                case Tools.None:
+                    if (middleHeld) break;
+
+                    break;
+
+                case Tools.Move:
+                    if (middleHeld) break;
+
+                    moving = false;
+                    break;
+
+                case Tools.Select:
+                    if (middleHeld) break;
+
+                    break;
+
+                case Tools.Build:
+                    if (middleHeld) break;
+
+                    if (building && selectedObject.Value != null)
+                    {
+                        var map = mapScene.GetMap();
+                        Vector2 localStart = map.ToLocalSpace(startClickPosition);
+                        Vector2 localCurrent = map.ToLocalSpace(mousePosition);
+
+                        selectedObject.Value.Position = new Vector2(
+                            Math.Min(localStart.X, localCurrent.X),
+                            Math.Min(localStart.Y, localCurrent.Y)
+                        );
+
+                        selectedObject.Value.Size = new Vector2(
+                            Math.Abs(localCurrent.X - localStart.X),
+                            Math.Abs(localCurrent.Y - localStart.Y)
+                        );
+
+                        historyManager.AddHistory(selectedObject.Value, HistoryType.Create);
+                    }
+
+                    building = false;
+                    break;
+
+                case Tools.Delete:
+                    if (middleHeld) break;
+
+                    if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition))
+                        break;
+
+                    selectedObject.Value = getObjectAt(endClickPosition);
+
+                    if (selectedObject.Value != null)
+                    {
+                        historyManager.AddHistory(selectedObject.Value, HistoryType.Delete);
+                        mapScene.GetMap().RemoveObject(selectedObject.Value);
+                        Logger.Log("Object deleted");
+                    }
+
+                    selectedObject.Value = null;
+                    break;
+
+                case Tools.Resize:
+                    if (middleHeld) break;
+
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+
+            base.OnMouseUp(e);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
         }
     }
 }
