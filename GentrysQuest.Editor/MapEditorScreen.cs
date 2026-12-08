@@ -31,6 +31,11 @@ namespace GentrysQuest.Editor
         private bool building = false;
         private Vector2 mousePosition = Vector2.Zero;
 
+        private bool up;
+        private bool down;
+        private bool left;
+        private bool right;
+
         private readonly MapHistoryManager historyManager;
 
         [Resolved]
@@ -197,6 +202,22 @@ namespace GentrysQuest.Editor
                 case Key.Y:
                     if (ctrlHeld) historyManager.Redo();
                     break;
+
+                case Key.Up:
+                    up = true;
+                    break;
+
+                case Key.Down:
+                    down = true;
+                    break;
+
+                case Key.Right:
+                    right = true;
+                    break;
+
+                case Key.Left:
+                    left = true;
+                    break;
             }
 
             selectedTool.Value = e.Key switch
@@ -232,6 +253,22 @@ namespace GentrysQuest.Editor
                 case Key.ShiftLeft:
                 case Key.ShiftRight:
                     shiftHeld = false;
+                    break;
+
+                case Key.Up:
+                    up = false;
+                    break;
+
+                case Key.Down:
+                    down = false;
+                    break;
+
+                case Key.Right:
+                    right = false;
+                    break;
+
+                case Key.Left:
+                    left = false;
                     break;
             }
         }
@@ -467,6 +504,8 @@ namespace GentrysQuest.Editor
         {
             base.Update();
             if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
+
+
         }
     }
 }
