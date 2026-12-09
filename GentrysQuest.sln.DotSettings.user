@@ -56,4 +56,5 @@
   &lt;TestAncestor&gt;&#xD;
     &lt;TestId&gt;NUnit3x::0A9CA1A5-5147-4AA8-9B9D-87178DE5A78D::net8.0::GentrysQuest.Game.Tests.Online.TestAddItemRequest.Login_and_fetch_api_key_with_test_credentials&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
-&lt;/SessionState&gt;</s:String></wpf:ResourceDictionary>
+&lt;/SessionState&gt;</s:String>
+	<s:Boolean x:Key="/Default/UserDictionary/Words/=npcs/@EntryIndexedValue">True</s:Boolean></wpf:ResourceDictionary>

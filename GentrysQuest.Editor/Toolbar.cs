@@ -1,3 +1,4 @@
+using GentrysQuest.Game.Graphics;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -9,6 +10,8 @@ namespace GentrysQuest.Editor
 {
     public partial class Toolbar : CompositeDrawable
     {
+        public MainGqButton TestButton;
+
         [BackgroundDependencyLoader]
         private void load()
         {
@@ -31,6 +34,14 @@ namespace GentrysQuest.Editor
                         new SpriteText { Text = "File", Colour = Colour4.Black, Font = FontUsage.Default.With(size: 24), Margin = new MarginPadding { Left = 32 } },
                         new SpriteText { Text = "Edit", Colour = Colour4.Black, Font = FontUsage.Default.With(size: 24) },
                     ]
+                },
+                TestButton = new MainGqButton("Test")
+                {
+                    Anchor = Anchor.CentreRight,
+                    Origin = Anchor.CentreRight,
+                    RelativeSizeAxes = Axes.Y,
+                    Margin = new MarginPadding { Right = 32 },
+                    Size = new Vector2(86, 0.65f)
                 }
             ];
         }

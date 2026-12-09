@@ -13,6 +13,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.IO.Stores;
+using osu.Framework.Platform;
 using osuTK;
 
 namespace GentrysQuest.Game
@@ -37,6 +38,9 @@ namespace GentrysQuest.Game
         [Cached]
         private GqWebSocketClient websocketClient = new();
 
+        [Cached]
+        private GqStorage gameStorage = new();
+
         /// <summary>
         /// The Game's current user
         /// </summary>
@@ -56,7 +60,7 @@ namespace GentrysQuest.Game
         }
 
         [BackgroundDependencyLoader]
-        private void load()
+        private void load(Storage storage)
         {
             Resources.AddStore(new DllResourceStore(typeof(GentrysQuestResources).Assembly));
             _ = new GameClock(Clock);

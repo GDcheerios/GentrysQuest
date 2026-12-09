@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GentrysQuest.Game.Entity.Drawables;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -30,6 +31,8 @@ namespace GentrysQuest.Game.Graphics
         /// <returns></returns>
         public Vector2 FocusPoint = Vector2.Zero;
 
+        private DrawableEntity? cameraSubject;
+
         public Camera()
         {
             Focus.ValueChanged += focus =>
@@ -44,6 +47,21 @@ namespace GentrysQuest.Game.Graphics
         }
 
         public void Shift(Vector2 delta) => Move(FocusPoint - delta);
+
+        public void SetCameraSubject(DrawableEntity subject)
+        {
+            if (cameraSubject != null)
+            {
+                cameraSubject.IsCameraSubject = false;
+                Focus.UnbindFrom(cameraSubject.FollowPosition);
+            }
+
+            if (subject.IsCameraSubject)
+                return;
+
+            subject.IsCameraSubject = true;
+            Focus.BindTo(subject.FollowPosition);
+        }
 
         public void SetFocus() => FocusPoint = Focus.Value;
 

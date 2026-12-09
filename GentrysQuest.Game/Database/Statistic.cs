@@ -1,7 +1,6 @@
 using System;
 using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Weapon;
-using GentrysQuest.Game.Location;
 
 namespace GentrysQuest.Game.Database
 {
@@ -68,7 +67,7 @@ namespace GentrysQuest.Game.Database
         public Enemy Enemy { get; set; } = null;
         public Character Character { get; set; } = null;
         public Weapon Weapon { get; set; } = null;
-        public Map Map { get; set; } = null;
+        public Map.MapData MapData { get; set; } = null;
         public string? Visitation { get; set; } = null;
         public StatusEffect StatusEffect { get; set; } = null;
         public int? Leaderboard { get; set; } = null;

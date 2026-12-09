@@ -1,6 +1,10 @@
 using GentrysQuest.Editor.MapEditor;
+using GentrysQuest.Game.Database;
+using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
+using GentrysQuest.Game.Users;
 using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
@@ -29,6 +33,7 @@ namespace GentrysQuest.Editor
         private bool moving = false;
         private bool sizing = false;
         private bool building = false;
+        private bool testing = false;
         private Vector2 mousePosition = Vector2.Zero;
 
         private bool up;
@@ -39,6 +44,12 @@ namespace GentrysQuest.Editor
         private readonly MapHistoryManager historyManager;
 
         [Resolved]
+        private Bindable<IUser> user { get; set; } = null!;
+
+        [Resolved]
+        private GqStorage storage { get; set; } = null!;
+
+        [Resolved]
         private Camera gameCamera { get; set; } = null!;
 
         [Cached]
@@ -46,6 +57,12 @@ namespace GentrysQuest.Editor
 
         [Cached]
         private readonly Bindable<MapObject?> selectedObject = new();
+
+        /// <summary>
+        /// Customization for when building
+        /// </summary>
+        [Cached]
+        private MapObject mapObjectPreset = new();
 
         private readonly ObjectCursor cursor = new()
         {
@@ -58,22 +75,31 @@ namespace GentrysQuest.Editor
         private readonly Toolbox toolbox;
         private readonly MapObjectPropertiesMenu propertiesMenu;
         private readonly MapScene mapScene;
+        private readonly MapScene testMapScene;
 
-        private readonly Bindable<Vector2> focusPosition = new();
+        private MapData mapData = new();
 
         public MapEditorScreen()
         {
             mapScene = new MapScene(true)
             {
+                Name = "Edit Map Scene",
                 RelativeSizeAxes = Axes.Both,
                 RelativePositionAxes = Axes.Both
             };
-            mapScene.LoadMap(new Map());
+            mapScene.LoadMap(mapData);
+
+            testMapScene = new MapScene(true)
+            {
+                Name = "Test Map Scene",
+                RelativeSizeAxes = Axes.Both,
+                RelativePositionAxes = Axes.Both
+            };
 
             toolbar = new Toolbar
             {
                 RelativeSizeAxes = Axes.X,
-                Size = new Vector2(1, 36),
+                Size = new Vector2(1, 56),
                 Anchor = Anchor.TopLeft,
                 Origin = Anchor.TopLeft,
             };
@@ -116,17 +142,55 @@ namespace GentrysQuest.Editor
         }
 
         [BackgroundDependencyLoader]
-        private void load()
+        private void load(Bindable<IUser> user)
         {
             InternalChildren =
             [
                 new GqBackground(),
                 mapScene,
+                testMapScene,
                 toolbar,
                 toolbox,
                 propertiesMenu,
                 cursor
             ];
+
+            toolbar.TestButton.SetAction(() =>
+            {
+                switch (testing)
+                {
+                    case true:
+                        testing = false;
+                        toolbar.TestButton.SetText("Test");
+                        toolbox.MoveToX(0, 200);
+                        mapScene.LoadMap(mapData);
+                        testMapScene.UnloadMap();
+                        break;
+
+                    case false:
+                        saveMap();
+                        testing = true;
+                        toolbar.TestButton.SetText("Stop");
+
+                        toolbox.MoveToX(-1, 200);
+                        propertiesMenu.HideProperties();
+
+                        testMapScene.LoadMap(mapData);
+                        testMapScene.AddPlayer(new DrawablePlayableEntity(user.Value.EquippedCharacter));
+                        mapScene.UnloadMap();
+                        gameCamera.Subjects.Remove(mapScene.GetMap());
+
+                        break;
+                }
+            });
+        }
+
+        private void saveMap()
+        {
+            // TODO: Save map json
+
+            // fix this
+            mapData.Objects = [.. mapScene.GetMap().Objects];
         }
 
         private MapObject? getObjectAt(Vector2 pos)
@@ -147,11 +211,8 @@ namespace GentrysQuest.Editor
 
         private MapObject startMapObject(Vector2 mousePos)
         {
-            MapObject obj = new MapObject
-            {
-                Size = new Vector2(1),
-                Position = mapScene.GetMap().ToLocalSpace(mousePos),
-            };
+            MapObject obj = mapObjectPreset.Create();
+            obj.Position = mapScene.GetMap().ToLocalSpace(mousePos);
             mapScene.GetMap().AddObject(obj);
             selectedObject.Value = obj;
             Logger.Log("Object created");
@@ -361,51 +422,54 @@ namespace GentrysQuest.Editor
             double distance = MathBase.GetDistance(e.LastMousePosition, e.MousePosition);
             Vector2 direction = MathBase.GetDirection(e.LastMousePosition, e.MousePosition);
 
-            switch (selectedTool.Value)
+            if (!testing)
             {
-                case Tools.None:
-                    break;
+                switch (selectedTool.Value)
+                {
+                    case Tools.None:
+                        break;
 
-                case Tools.Move:
-                    if (selectedObject.Value != null && moving)
-                    {
-                        selectedObject.Value.Position = mapScene.GetMap().ToLocalSpace(mousePosition);
-                    }
+                    case Tools.Move:
+                        if (selectedObject.Value != null && moving)
+                        {
+                            selectedObject.Value.Position = mapScene.GetMap().ToLocalSpace(mousePosition);
+                        }
 
-                    break;
+                        break;
 
-                case Tools.Select:
-                    MapObject? mapObject = getObjectAt(mousePosition);
-                    if (mapObject != null && mapObject != selectedObject.Value) mapObject.FlashColour(Colour4.White, 0.1f);
-                    break;
+                    case Tools.Select:
+                        MapObject? mapObject = getObjectAt(mousePosition);
+                        if (mapObject != null && mapObject != selectedObject.Value) mapObject.FlashColour(Colour4.White, 0.1f);
+                        break;
 
-                case Tools.Build:
-                    if (building && selectedObject.Value != null)
-                    {
-                        var map = mapScene.GetMap();
-                        Vector2 localStart = map.ToLocalSpace(startClickPosition);
-                        Vector2 localCurrent = map.ToLocalSpace(mousePosition);
+                    case Tools.Build:
+                        if (building && selectedObject.Value != null)
+                        {
+                            var map = mapScene.GetMap();
+                            Vector2 localStart = map.ToLocalSpace(startClickPosition);
+                            Vector2 localCurrent = map.ToLocalSpace(mousePosition);
 
-                        selectedObject.Value.Position = new Vector2(
-                            Math.Min(localStart.X, localCurrent.X),
-                            Math.Min(localStart.Y, localCurrent.Y)
-                        );
+                            selectedObject.Value.Position = new Vector2(
+                                Math.Min(localStart.X, localCurrent.X),
+                                Math.Min(localStart.Y, localCurrent.Y)
+                            );
 
-                        selectedObject.Value.Size = new Vector2(
-                            Math.Abs(localCurrent.X - localStart.X),
-                            Math.Abs(localCurrent.Y - localStart.Y)
-                        );
+                            selectedObject.Value.Size = new Vector2(
+                                Math.Abs(localCurrent.X - localStart.X),
+                                Math.Abs(localCurrent.Y - localStart.Y)
+                            );
 
-                        cursor.SelectObject(selectedObject.Value);
-                    }
+                            cursor.SelectObject(selectedObject.Value);
+                        }
 
-                    break;
+                        break;
 
-                case Tools.Delete:
-                    break;
+                    case Tools.Delete:
+                        break;
 
-                case Tools.Resize:
-                    break;
+                    case Tools.Resize:
+                        break;
+                }
             }
 
             if (middleHeld)
@@ -504,8 +568,6 @@ namespace GentrysQuest.Editor
         {
             base.Update();
             if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
-
-
         }
     }
 }

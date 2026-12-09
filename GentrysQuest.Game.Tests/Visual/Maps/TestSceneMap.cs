@@ -6,7 +6,7 @@ namespace GentrysQuest.Game.Tests.Visual.Maps
 {
     public partial class TestSceneMap : GentrysQuestTestScene
     {
-        private Map map = new GentrysClassroom();
+        private Map.MapData mapData = new GentrysClassroom();
         private GameplayScreen gameplayScreen = new GameplayScreen();
 
         public TestSceneMap()

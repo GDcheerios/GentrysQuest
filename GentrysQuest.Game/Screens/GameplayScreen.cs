@@ -7,6 +7,7 @@ using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Entity.Weapon;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
 using GentrysQuest.Game.Online.API.Requests.Gameplay;
 using GentrysQuest.Game.Online.API.Requests.Leaderboard;
 using GentrysQuest.Game.Overlays;
@@ -109,11 +110,11 @@ namespace GentrysQuest.Game.Screens
             this.TransformTo(nameof(DisplayedScore), DisplayedScore, 0);
         }
 
-        public void LoadGameplay(IUser user, Map map) => Schedule(() => loadGameplay(user, map));
+        public void LoadGameplay(IUser user, Map.MapData mapData) => Schedule(() => loadGameplay(user, mapData));
 
-        private void loadGameplay(IUser user, Map map)
+        private void loadGameplay(IUser user, Map.MapData mapData)
         {
-            if (map == null || user?.EquippedCharacter == null) return;
+            if (mapData == null || user?.EquippedCharacter == null) return;
 
             startTime = Time.Current;
             started = true;
@@ -121,7 +122,7 @@ namespace GentrysQuest.Game.Screens
             pausedTimeOffset = 0;
             pauseStartTime = null;
 
-            mapScene.LoadMap(map);
+            mapScene.LoadMap(mapData);
             playerEntity = new DrawablePlayableEntity(user.EquippedCharacter);
             mapScene.AddPlayer(playerEntity);
             mapScene.GetPlayer().SetupClickContainer();
@@ -148,7 +149,7 @@ namespace GentrysQuest.Game.Screens
                     Enemy = details.Receiver as Enemy,
                     Weapon = details.Sender?.Weapon,
                     Leaderboard = ID,
-                    Map = map
+                    MapData = mapData
                 });
             };
 
@@ -160,7 +161,7 @@ namespace GentrysQuest.Game.Screens
                     Enemy = details.Sender as Enemy,
                     Weapon = details.Receiver.Weapon,
                     Leaderboard = ID,
-                    Map = map
+                    MapData = mapData
                 });
             };
 
@@ -172,7 +173,7 @@ namespace GentrysQuest.Game.Screens
                     Character = User.EquippedCharacter,
                     Weapon = details.Receiver.Weapon,
                     Leaderboard = ID,
-                    Map = map
+                    MapData = mapData
                 };
                 registerStatistic(statistic);
 
@@ -185,7 +186,7 @@ namespace GentrysQuest.Game.Screens
                         Character = User.EquippedCharacter,
                         Weapon = details.Receiver.Weapon,
                         Leaderboard = ID,
-                        Map = map
+                        MapData = mapData
                     });
                 }
             };
@@ -197,7 +198,7 @@ namespace GentrysQuest.Game.Screens
                     Character = User.EquippedCharacter,
                     Weapon = User.EquippedCharacter?.Weapon,
                     Leaderboard = ID,
-                    Map = map
+                    MapData = mapData
                 });
             };
 
@@ -211,7 +212,7 @@ namespace GentrysQuest.Game.Screens
                         Character = User.EquippedCharacter,
                         Weapon = User.EquippedCharacter?.Weapon,
                         Leaderboard = ID,
-                        Map = map
+                        MapData = mapData
                     });
                 }
 
@@ -332,7 +333,7 @@ namespace GentrysQuest.Game.Screens
                             Enemy = enemy,
                             Weapon = details.Sender?.Weapon,
                             Leaderboard = ID,
-                            Map = mapScene.GetMap().Reference
+                            MapData = mapScene.GetMap().Reference
                         }
                     );
                 };
@@ -344,7 +345,7 @@ namespace GentrysQuest.Game.Screens
                             Enemy = enemy,
                             Weapon = User.EquippedCharacter?.Weapon,
                             Leaderboard = ID,
-                            Map = mapScene.GetMap().Reference
+                            MapData = mapScene.GetMap().Reference
                         }
                     );
 

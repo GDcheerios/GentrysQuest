@@ -1,4 +1,5 @@
 using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
 using osu.Framework.Logging;
 
 namespace GentrysQuest.Editor.MapEditor

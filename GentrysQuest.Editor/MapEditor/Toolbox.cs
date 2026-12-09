@@ -1,3 +1,4 @@
+using GentrysQuest.Game.Location;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -9,6 +10,11 @@ namespace GentrysQuest.Editor.MapEditor
 {
     public partial class Toolbox : CompositeDrawable
     {
+        [Resolved]
+        private MapObject mapObjectPreset { get; set; }
+
+        private MapObjectPropertiesMenu mapProperties = new();
+
         [BackgroundDependencyLoader]
         private void load()
         {
@@ -105,9 +111,16 @@ namespace GentrysQuest.Editor.MapEditor
                                 ],
                             }
                         },
+                        mapProperties = new MapObjectPropertiesMenu
+                        {
+                            RelativeSizeAxes = Axes.X,
+                            Size = new Vector2(0.95f, 500)
+                        }
                     ]
                 }
             ];
+
+            mapProperties.LoadObjectProperties(mapObjectPreset);
         }
     }
 }
