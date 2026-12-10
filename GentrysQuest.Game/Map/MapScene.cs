@@ -2,49 +2,57 @@ using System.Collections.Generic;
 using System.Linq;
 using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Drawables;
+using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Graphics.TextStyles;
-using GentrysQuest.Game.Location.Drawables;
-using GentrysQuest.Game.Utils;
+using GentrysQuest.Game.Map.Drawables;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Logging;
 using osuTK;
 
-namespace GentrysQuest.Game.Location
+namespace GentrysQuest.Game.Map
 {
+    /// <summary>
+    /// A scene that handles map navigation and gameplay.
+    /// </summary>
     public partial class MapScene : Container
     {
-        private const float MIN_SPAWN_RADIUS = 300f;
-        private const float MAX_SPAWN_RADIUS = 600f;
-        private const int MAX_SPAWN_ATTEMPTS = 40;
-        private const float ENEMY_COLLIDER_SIZE = DrawableEntity.SIZE * 0.3f;
-
-        private readonly List<DrawableEnemyEntity> enemies = [];
         private DrawablePlayableEntity player;
-        private readonly DrawableMap map = new();
+        private readonly List<DrawableEnemyEntity> enemies = [];
         private readonly List<Projectile> projectiles = new();
+
+        private readonly DrawableMap map = new();
         private LocationText locationText;
 
-        private void moveCamera(Vector2 direction, double speed)
+        [Resolved]
+        private Camera gameCamera { get; set; }
+
+        /// <summary>
+        /// Determines if in the editor for extra behaviors and permissions.
+        /// </summary>
+        private readonly bool editMode;
+
+        public MapScene(bool editMode = false) => this.editMode = editMode;
+
+        public void MoveCamera(Vector2 position, double duration = 0, float zoom = 1, Easing easing = Easing.None)
         {
-            var value = (float)(GameClock.FrameTime * speed);
-            map.Move(-direction * value);
-            enemies.ForEach(e =>
-            {
-                e.Position += -direction * value;
-                e.FocusedPosition += -direction * value;
-            });
-            projectiles.ForEach(p => p.Position += -direction * value);
+            map.MoveTo(position, duration, easing);
+            map.ScaleTo(map.Scale * zoom, duration, easing);
+            // enemies.ForEach(e =>
+            // {
+            //     e.Position += -direction * value;
+            //     e.FocusedPosition += -direction * value;
+            // });
+            // projectiles.ForEach(p => p.Position += -direction * value);
         }
 
         public void AddPlayer(DrawablePlayableEntity player)
         {
             this.player = player;
 
-            foreach (DrawableEnemyEntity enemy in enemies) enemy.FollowEntity(player);
             AddInternal(player);
-
-            player.OnMove += moveCamera;
+            gameCamera.SetCameraSubject(player);
         }
 
         public DrawablePlayableEntity GetPlayer() => player;
@@ -69,63 +77,25 @@ namespace GentrysQuest.Game.Location
             enemyEntity?.Expire();
         }
 
-        public List<Enemy> SpawnEnemies()
-        {
-            List<Enemy> spawnedEnemies = [];
-            if (player == null || !map.Reference.AllowRandomSpawning || enemies.Count >= map.Reference.MaxEnemySpawn) return spawnedEnemies;
-
-            int enemiesToSpawn = MathBase.RandomInt(map.Reference.MinEnemySpawn, map.Reference.MaxEnemySpawn);
-
-            for (int i = 0; i < enemiesToSpawn; i++)
-            {
-                Enemy enemy = map.Reference.Enemies[MathBase.RandomChoice(map.Reference.Enemies.Count)].Copy();
-                Vector2 spawnPosition = Vector2.Zero;
-                bool validPosition = false;
-
-                for (int attempt = 0; attempt < MAX_SPAWN_ATTEMPTS; attempt++)
-                {
-                    float angle = MathBase.RandomFloat(0, 360);
-                    float distance = MathBase.RandomFloat(MIN_SPAWN_RADIUS, MAX_SPAWN_RADIUS);
-                    spawnPosition = player.Position + (MathBase.GetAngleToVector(angle) * distance);
-
-                    CollisonHitBox spawnProbe = new CollisonHitBox(new MapObject
-                    {
-                        Position = spawnPosition,
-                        Size = new Vector2(ENEMY_COLLIDER_SIZE),
-                        Affiliation = AffiliationType.Enemy
-                    });
-
-                    validPosition = !HitBoxScene.Collides(spawnProbe);
-                    HitBoxScene.Remove(spawnProbe);
-
-                    if (validPosition) break;
-                }
-
-                if (!validPosition) continue;
-
-                spawnedEnemies.Add(enemy);
-                var drawableEnemy = new DrawableEnemyEntity(enemy) { Position = spawnPosition };
-                enemy.SetWeapon();
-                AddEnemy(drawableEnemy);
-            }
-
-            return spawnedEnemies;
-        }
-
         private void removeNpc(DrawableEntity npc) => map.RemoveNpc(npc);
         public void RemoveNpc(DrawableEntity npc) => removeNpc(npc);
         public void RemoveNpc(int index) => removeNpc(map.Npcs[index]);
         public DrawableEntity GetNpc(int index) => map.Npcs[index];
         public DrawableEntity GetNpc(string name) => map.Npcs.FirstOrDefault(n => n.GetBase().Name == name);
 
-        public Vector2 GetSpawnPoint() => -map.Reference.SpawnPoint;
-
-        public void LoadMap(Map mapInfo)
+        /// <summary>
+        /// Load a map
+        /// </summary>
+        public void LoadMap(MapData mapDataInfo)
         {
-            map.Load(mapInfo);
-            map.Position = GetSpawnPoint();
+            Logger.Log($"Loading map {mapDataInfo.Objects.Count}");
+            map.Load(mapDataInfo);
 
-            Scheduler.Add(_ => AddInternal(locationText = new LocationText(mapInfo.Name)), 1);
+            Scheduler.Add(_ =>
+            {
+                AddInternal(locationText = new LocationText(mapDataInfo.Name));
+                gameCamera.Subjects.Add(map);
+            }, 1);
         }
 
         public void UnloadMap()
@@ -145,6 +115,8 @@ namespace GentrysQuest.Game.Location
             if (player != null) RemovePlayer(player);
 
             locationText = null;
+
+            Scheduler.Add(_ => gameCamera.Subjects.Remove(map), 1);
         }
 
         public DrawableMap GetMap() => map;

@@ -2,7 +2,7 @@
 root = true
 
 [*.{csproj,props,targets}]
-charset = utf-8-bom
+charset = utf-8
 end_of_line = crlf
 insert_final_newline = true
 indent_style = space
@@ -15,6 +15,8 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 trim_trailing_whitespace = true
+csharp_style_namespace_declarations = block_scoped:suggestion
+resharper_convert_constructor_to_member_initializers_highlighting = none
 
 #Roslyn naming styles
 
@@ -28,7 +30,6 @@ dotnet_naming_rule.public_members_pascalcase.style = pascalcase
 
 #camelCase for private members
 dotnet_naming_style.camelcase.capitalization = camel_case
-
 dotnet_naming_symbols.private_members.applicable_accessibilities = private
 dotnet_naming_symbols.private_members.applicable_kinds = property,method,field,event
 dotnet_naming_rule.private_members_camelcase.severity = warning
@@ -95,8 +96,6 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_else = true
 csharp_new_line_before_finally = true
 csharp_new_line_before_open_brace = all
-#csharp_new_line_before_members_in_anonymous_types = true
-#csharp_new_line_before_members_in_object_initializers = true # Currently no effect in VS/dotnet format (16.4), and makes Rider confusing
 csharp_new_line_between_query_expression_clauses = true
 
 #Formatting - organize using options
@@ -192,11 +191,16 @@ csharp_style_prefer_switch_expression = false:none
 # Suppress: EC112
 
 #Private method is unused
-dotnet_diagnostic.IDE0051.severity = silent
+dotnet_diagnostic.IDE0051.severity = warning
 #Private member is unused
-dotnet_diagnostic.IDE0052.severity = silent
+dotnet_diagnostic.IDE0052.severity = warning
 
 #Rules for disposable
 dotnet_diagnostic.IDE0067.severity = none
 dotnet_diagnostic.IDE0068.severity = none
 dotnet_diagnostic.IDE0069.severity = none
+
+dotnet_diagnostic.IDE0160.severity = suggestion
+
+# method must use body (brackets)
+dotnet_diagnostic.IDE0022.severity = none
