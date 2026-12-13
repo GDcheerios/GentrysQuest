@@ -28,13 +28,15 @@ namespace GentrysQuest.Editor.MapEditor
         private readonly BasicCheckbox collision = new() { LabelText = "Collision enabled" };
         private readonly BasicCheckbox reactive = new() { LabelText = "Reactive" };
 
-        private readonly BasicDropdown<AffiliationType> affiliation = new()
+        private readonly BasicDropdown<string> affiliation = new()
         {
-            Items = Enum.GetValues<AffiliationType>(),
+            Items = Enum.GetNames<AffiliationType>(),
             RelativeSizeAxes = Axes.X,
         };
 
-        private MapObject? selectedMapObject;
+        private MapObject[] targets = [];
+        private readonly SpriteText heading = new();
+        private readonly SpriteText colourLabel = new();
 
         public bool IsEditingName
         {
@@ -86,10 +88,11 @@ namespace GentrysQuest.Editor.MapEditor
                             Spacing = new Vector2(0, 8),
                             Children =
                             [
+                                heading,
                                 new SpriteText { Text = "Name" },
                                 objectNameDrawable,
                                 filled,
-                                new SpriteText { Text = "Fill color" },
+                                colourLabel,
                                 fillColour,
                                 new SpriteText { Text = "Health" },
                                 health,
@@ -107,35 +110,44 @@ namespace GentrysQuest.Editor.MapEditor
 
             objectNameDrawable.Current.BindValueChanged(change =>
             {
-                if (selectedMapObject != null)
-                    selectedMapObject.Name = change.NewValue;
+                if (targets.Length == 0) return;
+                objectNameDrawable.PlaceholderText = "Map Object";
+                edit(obj => obj.Name = change.NewValue);
             });
             bindInteger(health, (obj, value) => obj.Health = value);
             bindInteger(hardness, (obj, value) => obj.Hardness = value);
             fillColour.Current.BindValueChanged(change =>
             {
-                if (selectedMapObject != null)
-                    selectedMapObject.FillColour = change.NewValue;
+                if (targets.Length == 0) return;
+                colourLabel.Text = "Fill color";
+                edit(obj => obj.FillColour = change.NewValue);
             });
-            filled.Current.BindValueChanged(change =>
-            {
-                if (selectedMapObject != null)
-                    selectedMapObject.Filled = change.NewValue;
-            });
-            collision.Current.BindValueChanged(change =>
-            {
-                if (selectedMapObject != null)
-                    selectedMapObject.CollisionEnabled = change.NewValue;
-            });
-            reactive.Current.BindValueChanged(change =>
-            {
-                if (selectedMapObject != null)
-                    selectedMapObject.Reactive = change.NewValue;
-            });
+            bindFlag(filled, "Filled", (obj, value) => obj.Filled = value);
+            bindFlag(collision, "Collision enabled", (obj, value) => obj.CollisionEnabled = value);
+            bindFlag(reactive, "Reactive", (obj, value) => obj.Reactive = value);
             affiliation.Current.BindValueChanged(change =>
             {
-                if (selectedMapObject != null)
-                    selectedMapObject.Affiliation = change.NewValue;
+                if (Enum.TryParse<AffiliationType>(change.NewValue, out var value))
+                    edit(obj => obj.Affiliation = value);
+            });
+        }
+
+        private void edit(Action<MapObject> apply)
+        {
+            foreach (var obj in targets)
+            {
+                apply(obj);
+                obj.UpdateComponents();
+            }
+        }
+
+        private void bindFlag(BasicCheckbox box, string label, Action<MapObject, bool> apply)
+        {
+            box.Current.BindValueChanged(change =>
+            {
+                if (targets.Length == 0) return;
+                box.LabelText = label;
+                edit(obj => apply(obj, change.NewValue));
             });
         }
 
@@ -143,36 +155,68 @@ namespace GentrysQuest.Editor.MapEditor
         {
             textBox.Current.BindValueChanged(change =>
             {
+                if (targets.Length == 0) return;
                 bool valid = int.TryParse(change.NewValue, out int value);
                 textBox.Colour = valid ? Colour4.White : Colour4.Salmon;
-                if (valid && selectedMapObject != null)
-                    apply(selectedMapObject, value);
+                if (!valid) return;
+                textBox.PlaceholderText = string.Empty;
+                edit(obj => apply(obj, value));
             });
         }
 
         public bool ContainsPointer(Vector2 screenPosition) =>
-            selectedMapObject != null && ReceivePositionalInputAt(screenPosition);
+            targets.Length > 0 && ReceivePositionalInputAt(screenPosition);
 
         public void HideProperties()
         {
-            selectedMapObject = null;
+            targets = [];
             this.MoveToX(1, transitionDuration);
         }
 
         public void ShowProperties() => this.MoveToX(0, transitionDuration);
 
-        public void LoadObjectProperties(MapObject mapObject)
+        public void LoadObjectProperties(params MapObject[] objects)
         {
-            selectedMapObject = null;
-            objectNameDrawable.Text = mapObject.Name ?? string.Empty;
-            health.Text = mapObject.Health.ToString();
-            hardness.Text = mapObject.Hardness.ToString();
-            filled.Current.Value = mapObject.Filled;
-            fillColour.Current.Value = mapObject.FillColour;
-            collision.Current.Value = mapObject.CollisionEnabled;
-            reactive.Current.Value = mapObject.Reactive;
-            affiliation.Current.Value = mapObject.Affiliation;
-            selectedMapObject = mapObject;
+            if (objects.Length == 0)
+            {
+                HideProperties();
+                return;
+            }
+
+            targets = [];
+            var first = objects[0];
+            heading.Text = objects.Length > 1 ? $"{objects.Length} objects selected" : "Object properties";
+
+            void loadText(GqTextBox box, Func<MapObject, string> read, string placeholder = "")
+            {
+                string value = read(first);
+                bool mixed = objects.Any(obj => read(obj) != value);
+                box.PlaceholderText = mixed ? "Mixed" : placeholder;
+                box.Text = mixed ? string.Empty : value;
+                box.Colour = Colour4.White;
+            }
+
+            void loadFlag(BasicCheckbox box, string label, Func<MapObject, bool> read)
+            {
+                bool mixed = objects.Any(obj => read(obj) != read(first));
+                box.Current.Value = !mixed && read(first);
+                box.LabelText = mixed ? $"{label} (mixed)" : label;
+            }
+
+            loadText(objectNameDrawable, obj => obj.Name ?? string.Empty, "Map Object");
+            loadText(health, obj => obj.Health.ToString());
+            loadText(hardness, obj => obj.Hardness.ToString());
+            loadFlag(filled, "Filled", obj => obj.Filled);
+            loadFlag(collision, "Collision enabled", obj => obj.CollisionEnabled);
+            loadFlag(reactive, "Reactive", obj => obj.Reactive);
+            fillColour.Current.Value = first.FillColour;
+            colourLabel.Text = objects.Any(obj => !obj.FillColour.Equals(first.FillColour))
+                ? "Fill color (mixed)" : "Fill color";
+            bool mixedTeam = objects.Any(obj => obj.Affiliation != first.Affiliation);
+            string[] teams = Enum.GetNames<AffiliationType>();
+            affiliation.Items = mixedTeam ? teams.Prepend("Mixed") : teams;
+            affiliation.Current.Value = mixedTeam ? "Mixed" : first.Affiliation.ToString();
+            targets = objects;
         }
     }
 }

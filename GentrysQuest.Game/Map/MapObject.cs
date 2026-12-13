@@ -6,6 +6,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osuTK;
 
 namespace GentrysQuest.Game.Location
@@ -121,11 +122,48 @@ namespace GentrysQuest.Game.Location
         [JsonIgnore]
         private Box fill;
 
-        [BackgroundDependencyLoader]
-        private void load() => updateComponents();
-
-        private void updateComponents()
+        [JsonIgnore]
+        public Container Properties = new()
         {
+            RelativeSizeAxes = Axes.Both,
+        };
+
+        [BackgroundDependencyLoader]
+        private void load()
+        {
+            AddInternal(Properties);
+            UpdateComponents();
+        }
+
+        public void UpdateComponents()
+        {
+            Properties.Clear();
+
+            Properties.Add(new Container
+            {
+                Anchor = Anchor.Centre,
+                Origin = Anchor.Centre,
+                RelativeSizeAxes = Axes.X,
+                Child = new SpriteText
+                {
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre,
+                    Text = Name,
+                    Font = FontUsage.Default.With(size: 28)
+                }
+            });
+
+            if (CollisionEnabled)
+            {
+                Properties.Add(new SpriteIcon
+                {
+                    Anchor = Anchor.TopLeft,
+                    Origin = Anchor.TopLeft,
+                    Size = new Vector2(16),
+                    Icon = FontAwesome.Solid.Stop
+                });
+            }
+
             if (Filled && fill == null)
             {
                 AddInternal(fill = new Box
@@ -169,10 +207,10 @@ namespace GentrysQuest.Game.Location
         public void FromJson(string json)
         {
             JsonConvert.PopulateObject(json, this);
-            updateComponents();
+            UpdateComponents();
         }
 
-        public MapObject CreateFromJson(string json)
+        public static MapObject CreateFromJson(string json)
         {
             MapObject mapObject = new();
             mapObject.FromJson(json);

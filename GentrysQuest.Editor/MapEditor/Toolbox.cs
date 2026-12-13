@@ -122,5 +122,7 @@ namespace GentrysQuest.Editor.MapEditor
 
             mapProperties.LoadObjectProperties(mapObjectPreset);
         }
+
+        public bool ContainsPointer(Vector2 screenPosition) => ReceivePositionalInputAt(screenPosition);
     }
 }

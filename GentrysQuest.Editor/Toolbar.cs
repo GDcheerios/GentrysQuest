@@ -45,5 +45,7 @@ namespace GentrysQuest.Editor
                 }
             ];
         }
+
+        public bool ContainsPointer(Vector2 screenPosition) => ReceivePositionalInputAt(screenPosition);
     }
 }

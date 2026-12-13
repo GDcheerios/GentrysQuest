@@ -23,10 +23,10 @@ namespace GentrysQuest.Game.Map.Drawables
         public void Load(MapData mapData)
         {
             Reference = mapData;
-            mapData.Objects.Clear();
+            foreach (MapObject existing in Objects.ToArray()) RemoveObject(existing);
             mapData.Npcs.Clear();
 
-            foreach (var mapObject in mapData.Objects) AddObject(mapObject);
+            foreach (var mapObject in mapData.Objects) AddObject(MapObject.CreateFromJson(mapObject.ToJson()));
             foreach (DrawableEntity entity in mapData.Npcs) AddNpc(entity);
         }
 

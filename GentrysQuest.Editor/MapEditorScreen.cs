@@ -1,4 +1,5 @@
 using GentrysQuest.Editor.MapEditor;
+using GentrysQuest.Game.Content.Characters;
 using GentrysQuest.Game.Database;
 using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Graphics;
@@ -9,6 +10,7 @@ using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Input.Events;
 using osu.Framework.Logging;
 using osu.Framework.Screens;
@@ -19,8 +21,20 @@ namespace GentrysQuest.Editor
 {
     public partial class MapEditorScreen : Screen
     {
+        // sizes
         private const float menu_height = 0.8f;
         private const float menu_width = 320;
+
+        // limits
+        /// <summary>
+        /// The minimum size of the selection box before it is considered valid.
+        /// </summary>
+        private readonly Vector2 selectionThreshold = new Vector2(5);
+
+        /// <summary>
+        /// The minimum size of the build box before it is considered valid.
+        /// </summary>
+        private readonly Vector2 buildThreshold = new Vector2(5);
 
         private bool ctrlHeld = false;
         private bool altHeld = false;
@@ -30,6 +44,7 @@ namespace GentrysQuest.Editor
         private Vector2 startClickPosition = Vector2.Zero;
         private Vector2 endClickPosition = Vector2.Zero;
 
+        private bool selecting = false;
         private bool moving = false;
         private bool sizing = false;
         private bool building = false;
@@ -76,6 +91,7 @@ namespace GentrysQuest.Editor
         private readonly MapObjectPropertiesMenu propertiesMenu;
         private readonly MapScene mapScene;
         private readonly MapScene testMapScene;
+        private readonly SelectionBox selectionBox;
 
         private MapData mapData = new();
 
@@ -89,7 +105,7 @@ namespace GentrysQuest.Editor
             };
             mapScene.LoadMap(mapData);
 
-            testMapScene = new MapScene(true)
+            testMapScene = new MapScene(false)
             {
                 Name = "Test Map Scene",
                 RelativeSizeAxes = Axes.Both,
@@ -123,6 +139,8 @@ namespace GentrysQuest.Editor
                 Origin = Anchor.CentreRight,
             };
 
+            selectionBox = new SelectionBox();
+
             historyManager = new MapHistoryManager(mapScene);
 
             selectedObject.ValueChanged += value =>
@@ -152,6 +170,8 @@ namespace GentrysQuest.Editor
                 toolbar,
                 toolbox,
                 propertiesMenu,
+                selectionBox,
+                highlights,
                 cursor
             ];
 
@@ -165,18 +185,25 @@ namespace GentrysQuest.Editor
                         toolbox.MoveToX(0, 200);
                         mapScene.LoadMap(mapData);
                         testMapScene.UnloadMap();
+                        gameCamera.MaxZoom = float.MaxValue;
+                        gameCamera.MinZoom = 0.1f;
                         break;
 
                     case false:
                         saveMap();
+                        selection.Clear();
+                        refreshSelection();
                         testing = true;
                         toolbar.TestButton.SetText("Stop");
 
                         toolbox.MoveToX(-1, 200);
                         propertiesMenu.HideProperties();
 
+                        gameCamera.MaxZoom = 1;
+                        gameCamera.MinZoom = 1f / 2f;
+
                         testMapScene.LoadMap(mapData);
-                        testMapScene.AddPlayer(new DrawablePlayableEntity(user.Value.EquippedCharacter));
+                        testMapScene.AddPlayer(new DrawablePlayableEntity(new TestCharacter(5)));
                         mapScene.UnloadMap();
                         gameCamera.Subjects.Remove(mapScene.GetMap());
 
@@ -190,7 +217,15 @@ namespace GentrysQuest.Editor
             // TODO: Save map json
 
             // fix this
-            mapData.Objects = [.. mapScene.GetMap().Objects];
+            mapData.Objects = mapScene.GetMap().Objects.ConvertAll(obj => MapObject.CreateFromJson(obj.ToJson()));
+        }
+
+        private void updateSelectionBox(Vector2 position)
+        {
+            Vector2 start = ToLocalSpace(startClickPosition);
+            Vector2 end = ToLocalSpace(position);
+            selectionBox.Position = Vector2.ComponentMin(start, end);
+            selectionBox.Size = Vector2.ComponentMax(start, end) - selectionBox.Position;
         }
 
         private MapObject? getObjectAt(Vector2 pos)
@@ -214,7 +249,9 @@ namespace GentrysQuest.Editor
             MapObject obj = mapObjectPreset.Create();
             obj.Position = mapScene.GetMap().ToLocalSpace(mousePos);
             mapScene.GetMap().AddObject(obj);
-            selectedObject.Value = obj;
+            selection.Clear();
+            selection.Add(obj);
+            refreshSelection();
             Logger.Log("Object created");
             return obj;
         }
@@ -243,25 +280,41 @@ namespace GentrysQuest.Editor
 
                 case Key.Escape:
                     selectedTool.Value = Tools.None;
-                    selectedObject.Value = null;
+                    moving = selecting = false;
+                    selectionBox.Size = Vector2.Zero;
+                    selection.Clear();
+                    refreshSelection();
                     break;
 
                 case Key.Delete:
-                    if (selectedObject.Value != null)
+                    foreach (var obj in selection)
                     {
-                        historyManager.AddHistory(selectedObject.Value, HistoryType.Delete);
-                        mapScene.GetMap().RemoveObject(selectedObject.Value);
-                        selectedObject.Value = null;
+                        historyManager.AddHistory(obj, HistoryType.Delete);
+                        mapScene.GetMap().RemoveObject(obj);
+                    }
+
+                    selection.Clear();
+                    refreshSelection();
+                    break;
+
+                case Key.Z:
+                    if (ctrlHeld)
+                    {
+                        historyManager.Undo();
+                        selection.RemoveAll(obj => !mapScene.GetMap().Objects.Contains(obj));
+                        refreshSelection();
                     }
 
                     break;
 
-                case Key.Z:
-                    if (ctrlHeld) historyManager.Undo();
-                    break;
-
                 case Key.Y:
-                    if (ctrlHeld) historyManager.Redo();
+                    if (ctrlHeld)
+                    {
+                        historyManager.Redo();
+                        selection.RemoveAll(obj => !mapScene.GetMap().Objects.Contains(obj));
+                        refreshSelection();
+                    }
+
                     break;
 
                 case Key.Up:
@@ -344,46 +397,59 @@ namespace GentrysQuest.Editor
             return base.OnScroll(e);
         }
 
-        protected override bool OnClick(ClickEvent e)
+        private readonly List<MapObject> selection = new();
+        private readonly Container<ObjectCursor> highlights = new() { RelativeSizeAxes = Axes.Both };
+        private Vector2 lastDragPosition;
+
+        private void refreshSelection()
         {
-            Vector2 mousePos = e.ScreenSpaceMousePosition;
-            if (propertiesMenu.ContainsPointer(mousePos))
-                return true;
+            selectedObject.Value = selection.Count == 1 ? selection[0] : null;
+            highlights.Clear();
 
-            switch (selectedTool.Value)
+            if (selection.Count == 0)
+                propertiesMenu.HideProperties();
+            else if (selection.Count > 1)
             {
-                case Tools.Select:
-                    selectedObject.Value = getObjectAt(mousePos);
-                    Logger.Log("Object selected");
-                    break;
-
-                case Tools.Build:
-
-                    break;
-
-                case Tools.None:
-                    break;
-
-                case Tools.Delete:
-
-                    break;
+                propertiesMenu.LoadObjectProperties(selection.ToArray());
+                propertiesMenu.ShowProperties();
+                foreach (var obj in selection)
+                    highlights.Add(new ObjectCursor());
             }
+        }
 
-            return base.OnClick(e);
+        private void selectAt(Vector2 position, bool preserveGroup)
+        {
+            var hit = getObjectAt(position);
+            if (preserveGroup && !ctrlHeld && hit != null && selection.Contains(hit)) return;
+            if (!ctrlHeld) selection.Clear();
+            if (hit != null && !selection.Remove(hit)) selection.Add(hit);
+            refreshSelection();
+        }
+
+        private void moveSelection(Vector2 position)
+        {
+            Vector2 current = mapScene.GetMap().ToLocalSpace(position);
+            Vector2 delta = current - lastDragPosition;
+            foreach (var obj in selection) obj.Position += delta;
+            lastDragPosition = current;
         }
 
         protected override bool OnMouseDown(MouseDownEvent e)
         {
-            if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition))
+            if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition)
+                || toolbox.ContainsPointer(e.ScreenSpaceMousePosition)
+                || toolbar.ContainsPointer(e.ScreenSpaceMousePosition)
+               )
                 return true;
 
+            mousePosition = e.ScreenSpaceMousePosition;
             startClickPosition = mousePosition;
 
             if (e.Button == MouseButton.Middle)
             {
                 middleHeld = true;
                 gameCamera.SetFocus();
-                Logger.Log("Middle pressed");
+                return true;
             }
 
             switch (selectedTool.Value)
@@ -392,11 +458,22 @@ namespace GentrysQuest.Editor
                     break;
 
                 case Tools.Move:
-                    selectedObject.Value = getObjectAt(mousePosition);
-                    moving = true;
+                    selectAt(mousePosition, true);
+                    moving = getObjectAt(mousePosition) is { } target && selection.Contains(target);
+                    lastDragPosition = mapScene.GetMap().ToLocalSpace(mousePosition);
                     break;
 
                 case Tools.Select:
+                    if (!ctrlHeld && getObjectAt(mousePosition) is { } hit && selection.Contains(hit))
+                    {
+                        moving = true;
+                        lastDragPosition = mapScene.GetMap().ToLocalSpace(mousePosition);
+                        break;
+                    }
+
+                    selecting = true;
+                    selectionBox.Position = ToLocalSpace(startClickPosition);
+                    selectionBox.Size = Vector2.Zero;
                     break;
 
                 case Tools.Build:
@@ -430,16 +507,14 @@ namespace GentrysQuest.Editor
                         break;
 
                     case Tools.Move:
-                        if (selectedObject.Value != null && moving)
-                        {
-                            selectedObject.Value.Position = mapScene.GetMap().ToLocalSpace(mousePosition);
-                        }
-
+                        if (moving) moveSelection(mousePosition);
                         break;
 
                     case Tools.Select:
-                        MapObject? mapObject = getObjectAt(mousePosition);
-                        if (mapObject != null && mapObject != selectedObject.Value) mapObject.FlashColour(Colour4.White, 0.1f);
+                        if (middleHeld) break;
+
+                        if (moving) moveSelection(mousePosition);
+                        else if (selecting) updateSelectionBox(mousePosition);
                         break;
 
                     case Tools.Build:
@@ -483,12 +558,13 @@ namespace GentrysQuest.Editor
 
         protected override void OnMouseUp(MouseUpEvent e)
         {
-            endClickPosition = mousePosition;
+            endClickPosition = e.ScreenSpaceMousePosition;
 
             if (e.Button == MouseButton.Middle)
             {
                 middleHeld = false;
-                Logger.Log("Middle released");
+                base.OnMouseUp(e);
+                return;
             }
 
             switch (selectedTool.Value)
@@ -501,11 +577,45 @@ namespace GentrysQuest.Editor
                 case Tools.Move:
                     if (middleHeld) break;
 
+                    if (moving) moveSelection(endClickPosition);
                     moving = false;
                     break;
 
                 case Tools.Select:
-                    if (middleHeld) break;
+                    if (moving)
+                    {
+                        moveSelection(endClickPosition);
+                        moving = false;
+                        break;
+                    }
+
+                    if (!selecting || middleHeld) break;
+
+                    selecting = false;
+
+                    updateSelectionBox(endClickPosition);
+
+                    if (selectionBox.Size.X >= selectionThreshold.X && selectionBox.Size.Y >= selectionThreshold.Y)
+                    {
+                        if (!ctrlHeld) selection.Clear();
+                        Vector2 min = Vector2.ComponentMin(startClickPosition, endClickPosition);
+                        Vector2 max = Vector2.ComponentMax(startClickPosition, endClickPosition);
+
+                        foreach (MapObject obj in mapScene.GetMap().Objects)
+                        {
+                            var bounds = obj.ScreenSpaceDrawQuad.AABBFloat;
+                            if (!(bounds.Left >= min.X) || !(bounds.Top >= min.Y) ||
+                                !(bounds.Right <= max.X) || !(bounds.Bottom <= max.Y)) continue;
+
+                            if (!selection.Contains(obj))
+                                selection.Add(obj);
+                        }
+
+                        refreshSelection();
+                    }
+                    else selectAt(endClickPosition, false);
+
+                    selectionBox.Size = Vector2.Zero;
 
                     break;
 
@@ -528,6 +638,8 @@ namespace GentrysQuest.Editor
                             Math.Abs(localCurrent.Y - localStart.Y)
                         );
 
+                        if (selectedObject.Value.Size.X < buildThreshold.X && selectedObject.Value.Size.Y < buildThreshold.Y) selectedObject.Value.Size = buildThreshold;
+
                         historyManager.AddHistory(selectedObject.Value, HistoryType.Create);
                     }
 
@@ -537,9 +649,14 @@ namespace GentrysQuest.Editor
                 case Tools.Delete:
                     if (middleHeld) break;
 
-                    if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition))
+                    if (propertiesMenu.ContainsPointer(e.ScreenSpaceMousePosition)
+                        || toolbox.ContainsPointer(e.ScreenSpaceMousePosition)
+                        || toolbar.ContainsPointer(e.ScreenSpaceMousePosition)
+                       )
                         break;
 
+                    selection.Clear();
+                    refreshSelection();
                     selectedObject.Value = getObjectAt(endClickPosition);
 
                     if (selectedObject.Value != null)
@@ -567,6 +684,8 @@ namespace GentrysQuest.Editor
         protected override void Update()
         {
             base.Update();
+            for (int i = 0; i < highlights.Count; i++)
+                highlights[i].SelectObject(selection[i]);
             if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
         }
     }

@@ -4,6 +4,7 @@ using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Graphics.TextStyles;
+using GentrysQuest.Game.Location;
 using GentrysQuest.Game.Map.Drawables;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
@@ -90,6 +91,12 @@ namespace GentrysQuest.Game.Map
         {
             Logger.Log($"Loading map {mapDataInfo.Objects.Count}");
             map.Load(mapDataInfo);
+
+            if (!editMode)
+            {
+                foreach (MapObject mapObject in map.Objects)
+                    mapObject.Properties.Hide();
+            }
 
             Scheduler.Add(_ =>
             {
