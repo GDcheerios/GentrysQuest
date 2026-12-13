@@ -56,13 +56,8 @@ namespace GentrysQuest.Game.Map.Drawables
 
         public void Unload()
         {
-            foreach (MapObject mapObject in Objects) RemoveObject(mapObject);
-            foreach (DrawableEntity entity in Npcs) RemoveNpc(entity);
-
-            Objects.Clear();
-            Npcs.Clear();
-            Reference?.Objects.Clear();
-            Reference?.Npcs.Clear();
+            foreach (MapObject mapObject in Objects.ToArray()) RemoveObject(mapObject);
+            foreach (DrawableEntity entity in Npcs.ToArray()) RemoveNpc(entity);
         }
     }
 }
