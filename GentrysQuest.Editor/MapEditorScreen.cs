@@ -474,7 +474,7 @@ namespace GentrysQuest.Editor
 
             if (middleHeld)
             {
-                Vector2 delta = startClickPosition - mousePosition;
+                Vector2 delta = (startClickPosition - mousePosition) / gameCamera.Zoom;
                 gameCamera.Shift(-delta);
             }
 
