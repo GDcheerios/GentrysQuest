@@ -638,7 +638,8 @@ namespace GentrysQuest.Editor
                             Math.Abs(localCurrent.Y - localStart.Y)
                         );
 
-                        if (selectedObject.Value.Size.X < buildThreshold.X && selectedObject.Value.Size.Y < buildThreshold.Y) selectedObject.Value.Size = buildThreshold;
+                        if (selectedObject.Value.Size.X < buildThreshold.X) selectedObject.Value.Width = buildThreshold.X;
+                        if (selectedObject.Value.Size.Y < buildThreshold.Y) selectedObject.Value.Height = buildThreshold.Y;
 
                         historyManager.AddHistory(selectedObject.Value, HistoryType.Create);
                     }
