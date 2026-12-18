@@ -4,7 +4,6 @@ using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Graphics.TextStyles;
-using GentrysQuest.Game.Location;
 using GentrysQuest.Game.Map.Drawables;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;

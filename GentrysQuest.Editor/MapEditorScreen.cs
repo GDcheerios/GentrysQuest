@@ -3,7 +3,6 @@ using GentrysQuest.Game.Content.Characters;
 using GentrysQuest.Game.Database;
 using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Graphics;
-using GentrysQuest.Game.Location;
 using GentrysQuest.Game.Map;
 using GentrysQuest.Game.Users;
 using GentrysQuest.Game.Utils;

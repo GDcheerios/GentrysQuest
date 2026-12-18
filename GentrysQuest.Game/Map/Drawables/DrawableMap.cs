@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using GentrysQuest.Game.Entity.Drawables;
-using GentrysQuest.Game.Location;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Primitives;

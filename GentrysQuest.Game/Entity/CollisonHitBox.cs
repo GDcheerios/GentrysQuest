@@ -1,5 +1,5 @@
 using GentrysQuest.Game.Entity.Drawables;
-using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
 using osu.Framework.Allocation;
 using osuTK;
 

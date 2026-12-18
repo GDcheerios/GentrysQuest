@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using GentrysQuest.Game.Entity.Drawables;
-using GentrysQuest.Game.Location;
 using Newtonsoft.Json;
 
 namespace GentrysQuest.Game.Map

@@ -9,7 +9,7 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osuTK;
 
-namespace GentrysQuest.Game.Location
+namespace GentrysQuest.Game.Map
 {
     [JsonObject(MemberSerialization.OptIn)]
     public partial class MapObject : CompositeDrawable

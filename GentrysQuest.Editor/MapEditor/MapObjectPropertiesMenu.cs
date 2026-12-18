@@ -1,6 +1,6 @@
 using GentrysQuest.Game.Entity;
 using GentrysQuest.Game.Graphics;
-using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
