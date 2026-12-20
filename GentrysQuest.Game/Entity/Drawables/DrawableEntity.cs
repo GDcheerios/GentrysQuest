@@ -7,6 +7,7 @@ using GentrysQuest.Game.Graphics.TextStyles;
 using GentrysQuest.Game.Utils;
 using osu.Framework.Allocation;
 using osu.Framework.Audio.Sample;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Audio;
 using osu.Framework.Graphics.Colour;
@@ -73,6 +74,9 @@ namespace GentrysQuest.Game.Entity.Drawables
         /// The center of this DrawableEntity
         /// </summary>
         private static readonly Vector2 CENTER = new((int)(SIZE / 2));
+
+        public Bindable<Vector2> FollowPosition { get; set; } = new();
+        public bool IsCameraSubject { get; set; } = false;
 
         /// <summary>
         /// When doing some math you might need this
@@ -152,6 +156,14 @@ namespace GentrysQuest.Game.Entity.Drawables
             Entity.OnDamage += delegate { AudioManager.Instance.PlaySound(new DrawableSample(samples.Get(Entity.AudioMapping.Get("Damage")))); };
             Entity.OnLevelUp += delegate { AudioManager.Instance.PlaySound(new DrawableSample(samples.Get(Entity.AudioMapping.Get("Levelup")))); };
             Entity.OnDeath += delegate { AudioManager.Instance.PlaySound(new DrawableSample(samples.Get(Entity.AudioMapping.Get("Death")))); };
+
+            FollowPosition.ValueChanged += delegate
+            {
+                {
+                    if (!IsCameraSubject)
+                        Position = FollowPosition.Value;
+                }
+            };
         }
 
         private void regen()
@@ -194,7 +206,12 @@ namespace GentrysQuest.Game.Entity.Drawables
 
             if (!float.IsNaN(delta.X) && !float.IsNaN(delta.Y)) ColliderBox.Position += delta;
 
-            if (!HitBoxScene.Collides(ColliderBox)) { OnMove?.Invoke(direction, speed); }
+            if (HitBoxScene.Collides(ColliderBox)) return;
+
+            if (!float.IsNaN(direction.X) && !float.IsNaN(direction.Y))
+                FollowPosition.Value += direction * (float)Clock.ElapsedFrameTime * (float)speed;
+
+            OnMove?.Invoke(direction, speed);
         }
 
         /// <summary>

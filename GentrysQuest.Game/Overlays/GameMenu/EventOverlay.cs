@@ -1,5 +1,4 @@
 using GentrysQuest.Game.Content.Characters;
-using GentrysQuest.Game.Content.Maps;
 using GentrysQuest.Game.Content.Weapons;
 using GentrysQuest.Game.Graphics;
 using GentrysQuest.Game.Overlays.Results;
@@ -127,7 +126,6 @@ namespace GentrysQuest.Game.Overlays.GameMenu
                 eventScreen.GameplayEnded += onGameplayEnded;
 
                 screenManager.SetScreen(eventScreen);
-                eventScreen.LoadGameplay(user.Value, new TestMap());
             });
 
             endButton.SetAction(delegate

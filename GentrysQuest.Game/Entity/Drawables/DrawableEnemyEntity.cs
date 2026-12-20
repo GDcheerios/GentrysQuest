@@ -34,11 +34,6 @@ namespace GentrysQuest.Game.Entity.Drawables
         public DrawableEnemyEntity(Entity entity)
             : base(entity, AffiliationType.Enemy)
         {
-            OnMove += delegate(Vector2 direction, double speed)
-            {
-                if (!float.IsNaN(direction.X) && !float.IsNaN(direction.Y))
-                    Position += direction * (float)Clock.ElapsedFrameTime * (float)speed;
-            };
         }
 
         [BackgroundDependencyLoader]

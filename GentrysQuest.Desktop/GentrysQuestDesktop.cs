@@ -17,21 +17,22 @@ using GentrysQuest.Game;
 using GentrysQuest.Game.Updating;
 using osu.Framework.Platform;
 
-namespace GentrysQuest.Desktop;
-
-public partial class GentrysQuestDesktop : GentrysQuestGame
+namespace GentrysQuest.Desktop
 {
-    protected override IGameUpdater CreateGameUpdater() => new DesktopGameUpdater();
-
-    public override void SetHost(GameHost host)
+    public partial class GentrysQuestDesktop : GentrysQuestGame
     {
-        base.SetHost(host);
+        protected override IGameUpdater CreateGameUpdater() => new DesktopGameUpdater();
 
-        var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(GetType(), "game.ico");
-        if (iconStream != null)
-            host.Window.SetIconFromStream(iconStream);
+        public override void SetHost(GameHost host)
+        {
+            base.SetHost(host);
 
-        host.Window.CursorState |= CursorState.Hidden;
-        host.Window.Title = "Gentry's Quest";
+            var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(GetType(), "game.ico");
+            if (iconStream != null)
+                host.Window.SetIconFromStream(iconStream);
+
+            host.Window.CursorState |= CursorState.Hidden;
+            host.Window.Title = "Gentry's Quest";
+        }
     }
 }

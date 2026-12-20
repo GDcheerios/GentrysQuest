@@ -4,6 +4,7 @@ using GentrysQuest.Game.Content.Maps;
 using GentrysQuest.Game.Content.Weapons;
 using GentrysQuest.Game.Entity.Drawables;
 using GentrysQuest.Game.Location;
+using GentrysQuest.Game.Map;
 using GentrysQuest.Game.Screens.Gameplay;
 using NUnit.Framework;
 using osu.Framework.Allocation;

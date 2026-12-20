@@ -1,5 +1,5 @@
-using GentrysQuest.Game.Location;
-using osu.Framework.Graphics;
+using GentrysQuest.Game.Map;
+using osu.Framework.Allocation;
 using osuTK;
 
 namespace GentrysQuest.Game.Entity
@@ -12,8 +12,10 @@ namespace GentrysQuest.Game.Entity
         public IntersectingHitBox(MapObject parent)
             : base(parent)
         {
-            Colour = new Colour4(1, 1, 1, 0.5f);
             Size = Vector2.One;
         }
+
+        [BackgroundDependencyLoader]
+        private void load() => Alpha = 0;
     }
 }

@@ -254,7 +254,7 @@ namespace GentrysQuest.Game.Users
                 enemy = statistic.Enemy?.ContentID,
                 character = statistic.Character?.ContentID,
                 weapon = statistic.Weapon?.ContentID,
-                location = statistic.Map?.ContentID,
+                location = 0,
                 status_effect = statistic.StatusEffect?.ContentID,
                 visitation = statistic.Visitation,
                 leaderboard = statistic.Leaderboard
