@@ -28,12 +28,13 @@ namespace GentrysQuest.Editor
         /// <summary>
         /// The minimum size of the selection box before it is considered valid.
         /// </summary>
-        private readonly Vector2 selectionThreshold = new Vector2(5);
+        private Vector2 selectionThreshold = new Vector2(5);
 
         /// <summary>
         /// The minimum size of the build box before it is considered valid.
+        /// Can also be used for grid
         /// </summary>
-        private readonly Vector2 buildThreshold = new Vector2(5);
+        private Bindable<Vector2> buildThreshold = new(new Vector2(5));
 
         private bool ctrlHeld = false;
         private bool altHeld = false;
@@ -54,6 +55,15 @@ namespace GentrysQuest.Editor
         private bool down;
         private bool left;
         private bool right;
+
+        /// <summary>
+        /// Determines how long until reaching the next step while moving with directional input.
+        /// </summary>
+        private double moveTime = 100;
+        private double sizeTime = 10;
+
+        private double lastSizeTime = 0;
+        private double lastMoveTime = 0;
 
         private readonly MapHistoryManager historyManager;
 
@@ -91,6 +101,7 @@ namespace GentrysQuest.Editor
         private readonly MapScene mapScene;
         private readonly MapScene testMapScene;
         private readonly SelectionBox selectionBox;
+        private readonly Grid grid;
 
         private MapData mapData = new();
 
@@ -142,6 +153,10 @@ namespace GentrysQuest.Editor
 
             historyManager = new MapHistoryManager(mapScene);
 
+            grid = new Grid();
+
+            buildThreshold.ValueChanged += value => grid.SetSize(value.NewValue);
+
             selectedObject.ValueChanged += value =>
             {
                 if (value.NewValue != null)
@@ -164,6 +179,7 @@ namespace GentrysQuest.Editor
             InternalChildren =
             [
                 new GqBackground(),
+                grid,
                 mapScene,
                 testMapScene,
                 toolbar,
@@ -317,6 +333,8 @@ namespace GentrysQuest.Editor
                     break;
 
                 case Key.Up:
+                    grid.SetSize(new Vector2(100, 100));
+
                     up = true;
                     break;
 
@@ -637,8 +655,8 @@ namespace GentrysQuest.Editor
                             Math.Abs(localCurrent.Y - localStart.Y)
                         );
 
-                        if (selectedObject.Value.Size.X < buildThreshold.X) selectedObject.Value.Width = buildThreshold.X;
-                        if (selectedObject.Value.Size.Y < buildThreshold.Y) selectedObject.Value.Height = buildThreshold.Y;
+                        if (selectedObject.Value.Size.X < buildThreshold.Value.X) selectedObject.Value.Width = buildThreshold.Value.X;
+                        if (selectedObject.Value.Size.Y < buildThreshold.Value.Y) selectedObject.Value.Height = buildThreshold.Value.Y;
 
                         historyManager.AddHistory(selectedObject.Value, HistoryType.Create);
                     }
@@ -684,9 +702,57 @@ namespace GentrysQuest.Editor
         protected override void Update()
         {
             base.Update();
-            for (int i = 0; i < highlights.Count; i++)
-                highlights[i].SelectObject(selection[i]);
+            double currentTime = GameClock.CurrentTime;
+            double frameTime = GameClock.FrameTime;
+            for (int i = 0; i < highlights.Count; i++) highlights[i].SelectObject(selection[i]);
             if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
+
+            if (selectedTool.Value == Tools.Build){
+                MapObject mapObject;
+                if (selectedObject.Value != null){
+                    mapObject = selectedObject.Value;
+                    if (up){
+                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                            buildThreshold.Value += new Vector2(0, 1);
+                            lastSizeTime = currentTime;
+                        }
+                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                            mapObject.Y += buildThreshold.Value.Y;
+                            lastMoveTime = currentTime;
+                        }
+                    }
+                    if (down){
+                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                            buildThreshold.Value -= new Vector2(0, 1);
+                            lastSizeTime = currentTime;
+                        }
+                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                            mapObject.Y += buildThreshold.Value.Y;
+                            lastMoveTime = currentTime;
+                        }
+                    }
+                    if (right){
+                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                            buildThreshold.Value += new Vector2(1, 0);
+                            lastSizeTime = currentTime;
+                        }
+                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                            mapObject.X += buildThreshold.Value.X;
+                            lastMoveTime = currentTime;
+                        }
+                    }
+                    if (left){
+                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                            buildThreshold.Value -= new Vector2(1, 0);
+                            lastSizeTime = currentTime;
+                        }
+                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                            mapObject.X -= buildThreshold.Value.X;
+                            lastMoveTime = currentTime;
+                        }
+                    }
+                }
+            }
         }
     }
 }
