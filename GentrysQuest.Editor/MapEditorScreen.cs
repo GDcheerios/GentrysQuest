@@ -333,8 +333,6 @@ namespace GentrysQuest.Editor
                     break;
 
                 case Key.Up:
-                    grid.SetSize(new Vector2(100, 100));
-
                     up = true;
                     break;
 
@@ -704,6 +702,7 @@ namespace GentrysQuest.Editor
             base.Update();
             double currentTime = GameClock.CurrentTime;
             double frameTime = GameClock.FrameTime;
+
             for (int i = 0; i < highlights.Count; i++) highlights[i].SelectObject(selection[i]);
             if (selectedObject.Value != null) cursor.SelectObject(selectedObject.Value);
 
@@ -711,45 +710,59 @@ namespace GentrysQuest.Editor
                 MapObject mapObject;
                 if (selectedObject.Value != null){
                     mapObject = selectedObject.Value;
+                    buildThreshold.Value = mapObject.Size;
                     if (up){
-                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                        if (shiftHeld && currentTime - lastSizeTime >= sizeTime) {
                             buildThreshold.Value += new Vector2(0, 1);
+                            mapObject.Height = buildThreshold.Value.Y;
                             lastSizeTime = currentTime;
                         }
-                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
-                            mapObject.Y += buildThreshold.Value.Y;
+                        if (!shiftHeld && currentTime - lastMoveTime >= moveTime) {
+                            mapObject.Y -= buildThreshold.Value.Y;
                             lastMoveTime = currentTime;
                         }
                     }
                     if (down){
-                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                        if (shiftHeld && currentTime - lastSizeTime >= sizeTime) {
                             buildThreshold.Value -= new Vector2(0, 1);
+                            mapObject.Height = buildThreshold.Value.Y;
                             lastSizeTime = currentTime;
                         }
-                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                            if (!shiftHeld && currentTime - lastMoveTime >= moveTime) {
                             mapObject.Y += buildThreshold.Value.Y;
                             lastMoveTime = currentTime;
                         }
                     }
                     if (right){
-                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                        if (shiftHeld && currentTime - lastSizeTime >= sizeTime) {
                             buildThreshold.Value += new Vector2(1, 0);
+                            mapObject.Width = buildThreshold.Value.X;
                             lastSizeTime = currentTime;
                         }
-                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                        if (!shiftHeld && currentTime - lastMoveTime >= moveTime) {
                             mapObject.X += buildThreshold.Value.X;
                             lastMoveTime = currentTime;
                         }
                     }
                     if (left){
-                        if (shiftHeld && lastSizeTime - currentTime >= sizeTime) {
+                        if (shiftHeld && currentTime - lastSizeTime >= sizeTime) {
                             buildThreshold.Value -= new Vector2(1, 0);
+                            mapObject.Width = buildThreshold.Value.X;
                             lastSizeTime = currentTime;
                         }
-                        if (!shiftHeld && lastMoveTime - currentTime >= moveTime) {
+                        if (!shiftHeld && currentTime - lastMoveTime >= moveTime) {
                             mapObject.X -= buildThreshold.Value.X;
                             lastMoveTime = currentTime;
                         }
+                    }
+
+                    if (buildThreshold.Value.X < 5){
+                        mapObject.Width = 5;
+                        buildThreshold.Value = new Vector2(5, buildThreshold.Value.Y);
+                    }
+                    if (buildThreshold.Value.Y < 5){
+                        mapObject.Height = 5;
+                        buildThreshold.Value = new Vector2(buildThreshold.Value.X, 5);
                     }
                 }
             }
